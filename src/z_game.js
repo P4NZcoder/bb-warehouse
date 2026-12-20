@@ -29,7 +29,7 @@ const beamMat=new THREE.MeshBasicMaterial({color:0xff2a14,transparent:true,opaci
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.0018,.0018,1,5,1,true).rotateX(PI/2).translate(0,0,.5),beamMat);beam.visible=false;scene.add(beam);
 const ldot=glowSprite(0xff2a14,.07);ldot.visible=false;scene.add(ldot);
 let WEAPONS=[],wi=0,W=null;
-function disposeGun(w){if(!w)return;w.P.root.traverse(o=>{if(o.isMesh&&o.geometry&&o!==shellMesh.children[0]&&o!==shellMesh.children[1])o.geometry.dispose()})}
+function disposeGun(w){if(!w)return;w.P.root.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.cached&&o!==shellMesh.children[0]&&o!==shellMesh.children[1])o.geometry.dispose()})}
 function equipLoadout(keep){const old=WEAPONS;const ids=[loadout.primary,'g17'];
   WEAPONS=ids.map((id,i)=>{const w=buildWeapon(id);const o=old[i];if(keep&&o&&o.id===id&&JSON.stringify(o.cfg)===JSON.stringify(w.cfg)){w.ammo=Math.min(o.ammo,w.mag);w.res=o.res}w.chambered=true;w.needPump=false;return w});
   for(const o of old)if(o.P.root.parent)o.P.root.parent.remove(o.P.root);setTimeout(()=>old.forEach(disposeGun),0);

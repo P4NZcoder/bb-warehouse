@@ -43,6 +43,13 @@ const containerTex=c=>ctex(256,128,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);f
 const metalRough=ctex(128,128,(g,w,h)=>{g.fillStyle='#8a8a8a';g.fillRect(0,0,w,h);speckle(g,w,h,2500,['#5a5a5a','#c8c8c8'],1,2,.5);for(let i=0;i<30;i++){g.strokeStyle='rgba(220,220,220,.25)';g.beginPath();const x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);g.lineTo(x+rand(-14,14),y+rand(-3,3));g.stroke()}},1,1,false);
 const camoTex=ctex(128,128,(g,w,h)=>{g.fillStyle='#5c5a44';g.fillRect(0,0,w,h);blotch(g,w,h,26,'rgba(118,104,72,A)',8,22,.9);blotch(g,w,h,20,'rgba(52,62,40,A)',6,20,.9);blotch(g,w,h,10,'rgba(150,135,100,A)',4,10,.8);speckle(g,w,h,800,['#2b2a22'],1,2,.3)},2,2);
 const stippleTex=ctex(64,64,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);speckle(g,w,h,900,['#4a4a4a','#b0b0b0'],1,2,.9)},6,6,false);
+// normal map from a texture's brightness (Sobel), so canvas textures get real surface relief under the lights
+function nmap(tex,str=2){const src=tex.image;if(!src||!src.getContext)return null;const w=src.width,h=src.height;let d;try{d=src.getContext('2d').getImageData(0,0,w,h).data}catch(e){return null}if(!d||!d.length)return null;
+  const L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const o=g.createImageData(w,h),od=o.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const l=(xx,yy)=>L[((yy+h)%h)*w+((xx+w)%w)];const dx=(l(x+1,y-1)+2*l(x+1,y)+l(x+1,y+1)-l(x-1,y-1)-2*l(x-1,y)-l(x-1,y+1))*str,dy=(l(x-1,y+1)+2*l(x,y+1)+l(x+1,y+1)-l(x-1,y-1)-2*l(x,y-1)-l(x+1,y-1))*str;
+    const nz=1/Math.sqrt(dx*dx+dy*dy+1),k=(y*w+x)*4;od[k]=(-dx*nz*.5+.5)*255;od[k+1]=(dy*nz*.5+.5)*255;od[k+2]=(nz*.5+.5)*255;od[k+3]=255}
+  g.putImageData(o,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(tex.repeat);t.anisotropy=4;return t}
 const glowTex=ctex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)});
 const shaftTex=ctex(4,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.25,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,.15)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 
@@ -81,6 +88,10 @@ const MAT={
   laserLens:new THREE.MeshBasicMaterial({color:0xff2a14,toneMapped:false}),lightLens:new THREE.MeshBasicMaterial({color:0xfff6e0,toneMapped:false}),
 };
 const E=(x,y,z)=>new THREE.Euler(x,y,z);
+function addNormal(m,tex,str,scale){const n=nmap(tex,str);if(n){m.normalMap=n;m.normalScale.set(scale,scale);m.needsUpdate=true}}
+addNormal(MAT.floor,floorTex,2.2,.7);addNormal(MAT.wall,wallTex,3,1.1);addNormal(MAT.wood,woodTex,2.5,.9);addNormal(MAT.conc,concTex,2,.6);
+const metalNormal=nmap(metalRough,1.2),polyNormal=nmap(stippleTex,1.5);
+if(metalNormal){MAT.metal.normalMap=metalNormal;MAT.metal.normalScale.set(.18,.18)}
 
 /* ---------------- environment map ---------------- */
 try{
@@ -120,7 +131,7 @@ const HX=24,HZ=18,HY=9;
 }
 // containers
 const CC=['#8b2d22','#1f4e7a','#2e5c3a','#a0651f','#5a5f66','#6b2f4a'];
-function container(x,z,along,col,y=0){const L=6.06,Hc=2.59,Wc=2.44;const w=along==='x'?L:Wc,d=along==='x'?Wc:L;const t=containerTex(col);if(along!=='x'){t.repeat.set(1,1)}const m=new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:.55,envMapIntensity:.5});box(w,Hc,d,m,x,y,z);
+function container(x,z,along,col,y=0){const L=6.06,Hc=2.59,Wc=2.44;const w=along==='x'?L:Wc,d=along==='x'?Wc:L;const t=containerTex(col);if(along!=='x'){t.repeat.set(1,1)}const m=new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:.55,envMapIntensity:.5});addNormal(m,t,3,1.2);box(w,Hc,d,m,x,y,z);
   // corner posts
   for(const sx of[-1,1])for(const sz of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.18,Hc,.18),MAT.steel);p.position.set(x+sx*(w/2-.08),y+Hc/2,z+sz*(d/2-.08));scene.add(p)}}
 container(-15,-6,'z','#8b2d22');container(-15,-6,'z','#1f4e7a',2.59);
