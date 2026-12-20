@@ -66,6 +66,11 @@ function feed(t){const f=$('feed');const d=document.createElement('div');d.textC
 function updHud(){hud.score.textContent=score;hud.round.textContent=round;hud.left.textContent=bots.filter(b=>b.alive).length;hud.hpn.textContent=Math.ceil(P.health);hud.hpf.style.width=P.health+'%'}
 function showMsg(a,b){hud.msg.textContent=a;if(b){const s=document.createElement('small');s.textContent=b;hud.msg.append(s)}hud.msg.style.opacity=1;msgTimer=2.2}
 let hitT=0;function hitMarker(kill){hud.hit.classList.toggle('k',kill);hitT=kill?.35:.18}
+let streak=0,streakT=0;
+function killBadge(head){const now=time;streak=now-streakT<4?streak+1:1;streakT=now;const k=$('killIco');
+  k.classList.toggle('hs',!!head);$('killTxt').textContent=head?'เฮดช็อต!':'กำจัด';
+  $('killStreak').textContent=streak>=2?(streak===2?'ดับเบิลคิล':streak===3?'ทริปเปิลคิล':'คิลต่อเนื่อง x'+streak):'';
+  k.classList.remove('pop');void k.offsetWidth;k.classList.add('pop')}
 let dmgT=0;function dmgDir(from){const a=Math.atan2(from.x-P.pos.x,from.z-P.pos.z);const rel=-(a-P.yaw)+PI;hud.dmg.style.transform='rotate('+rel+'rad)';dmgT=1}
 
 /* ---------------- player helpers ---------------- */
@@ -128,7 +133,7 @@ canvas.addEventListener('mousedown',e=>{if(IS_TOUCH)return;if(state==='play'&&!d
 addEventListener('mouseup',e=>{if(e.button===0)input.fire=false;if(e.button===2)input.ads=false});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
-  if(e.code==='KeyR')reload();if(e.code==='Digit1')switchTo(0);if(e.code==='Digit2')switchTo(1);if(e.code==='KeyQ')switchTo(1-wi);if(e.code==='KeyF')inspect();
+  if(e.code==='KeyR')reload();if(e.code==='Digit1')switchTo(0);if(e.code==='Digit2')switchTo(1);if(e.code==='KeyX')switchTo(1-wi);if(e.code==='KeyF')inspect();
   if(e.code==='KeyC'||e.code==='ControlLeft')input.crouchToggle=!input.crouchToggle;if(e.code==='Space'){input.jump=true;e.preventDefault()}
   if(e.code==='Escape'||e.code==='KeyP'){if(lockFailed)pause()}});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -145,6 +150,8 @@ tbtn('bJump',()=>{input.jump=true});
 tbtn('bReload',()=>reload());
 tbtn('bCrouch',(e,el)=>{input.crouchToggle=!input.crouchToggle;el.classList.toggle('on',input.crouchToggle)});
 tbtn('bSwap',()=>switchTo(1-wi));
+function setLeanTouch(v){leanTouch=leanTouch===v?0:v;$('bLeanL').classList.toggle('on',leanTouch<0);$('bLeanR').classList.toggle('on',leanTouch>0)}
+tbtn('bLeanL',()=>setLeanTouch(-1));tbtn('bLeanR',()=>setLeanTouch(1));
 tbtn('bPause',()=>pause());
 tbtn('bSet',()=>{pause();openSettings('pause')});
 tbtn('bFs',()=>{const d=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}});
@@ -157,10 +164,10 @@ addEventListener('touchend',tend);addEventListener('touchcancel',tend);
 /* ---------------- settings, button layout, gyro ---------------- */
 const LKEY='bbw-layout',SKEY='bbw-settings';
 let layout={};try{layout=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){}
-const settings={gyro:false,gyroSens:1.2,invY:false,look:1,adsLook:.8,assist:true,vol:.8,qual:'high'};try{Object.assign(settings,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+const settings={gyro:false,gyroSens:1.2,invY:false,look:1,adsLook:.8,assist:true,vol:.8,qual:'high',gunModel:'glb'};try{Object.assign(settings,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
 const saveL=()=>{try{localStorage.setItem(LKEY,JSON.stringify(layout))}catch(e){}};
 const saveS=()=>{try{localStorage.setItem(SKEY,JSON.stringify(settings))}catch(e){}};
-const EDIT_IDS=['joy','bFire','bAim','bJump','bReload','bCrouch','bSwap'];
+const EDIT_IDS=['joy','bFire','bAim','bJump','bReload','bCrouch','bSwap','bLeanL','bLeanR'];
 function joyHome(){const L=layout.joy;return{x:(L?L.x:.15)*innerWidth,y:(L?L.y:.68)*innerHeight,s:L?L.s:1}}
 function placeJoyHome(){if(joyId!==null)return;const h=joyHome();joy.style.left=h.x+'px';joy.style.top=h.y+'px';joy.style.transform='scale('+h.s+')';knob.style.transform=''}
 function applyOne(id){if(id==='joy'){placeJoyHome();return}const el=$(id),L=layout[id];
@@ -179,7 +186,7 @@ $('eReset').addEventListener('click',()=>{layout={};applyLayout();select(null)})
 $('eCancel').addEventListener('click',()=>closeEdit(false));
 $('eDone').addEventListener('click',()=>closeEdit(true));
 // settings panel
-function syncSettingsUI(){$('sGyro').checked=!!settings.gyro;$('sGyroSens').value=settings.gyroSens;$('sGyroVal').textContent=(+settings.gyroSens).toFixed(1);$('sInvY').checked=!!settings.invY;$('sSwap').checked=!!settings.swapAxes;$('sInvX').checked=!!settings.invX;$('sLook').value=settings.look;$('sLookVal').textContent=(+settings.look).toFixed(1);$('sAdsLook').value=settings.adsLook;$('sAdsLookVal').textContent=(+settings.adsLook).toFixed(2);$('sAssist').checked=!!settings.assist;$('sVol').value=settings.vol;$('sVolVal').textContent=Math.round(settings.vol*100);$('sQual').value=settings.qual}
+function syncSettingsUI(){$('sGyro').checked=!!settings.gyro;$('sGyroSens').value=settings.gyroSens;$('sGyroVal').textContent=(+settings.gyroSens).toFixed(1);$('sInvY').checked=!!settings.invY;$('sSwap').checked=!!settings.swapAxes;$('sInvX').checked=!!settings.invX;$('sLook').value=settings.look;$('sLookVal').textContent=(+settings.look).toFixed(1);$('sAdsLook').value=settings.adsLook;$('sAdsLookVal').textContent=(+settings.adsLook).toFixed(2);$('sAssist').checked=!!settings.assist;$('sVol').value=settings.vol;$('sVolVal').textContent=Math.round(settings.vol*100);$('sQual').value=settings.qual;$('sGunM').value=settings.gunModel}
 function openSettings(from){setFrom=from;for(const o of['start','pause','help'])$(o).hidden=true;syncSettingsUI();$('settings').hidden=false}
 $('sClose').addEventListener('click',()=>{$('settings').hidden=true;$(setFrom).hidden=false});
 $('sLayout').addEventListener('click',openEdit);
@@ -195,6 +202,7 @@ $('sAdsLook').addEventListener('input',e=>{settings.adsLook=+e.target.value;$('s
 $('sAssist').addEventListener('change',e=>{settings.assist=e.target.checked;saveS()});
 $('sVol').addEventListener('input',e=>{settings.vol=+e.target.value;$('sVolVal').textContent=Math.round(settings.vol*100);saveS();setVol()});
 $('sQual').addEventListener('change',e=>{settings.qual=e.target.value;saveS();applyQuality()});
+$('sGunM').addEventListener('change',e=>{settings.gunModel=e.target.value;saveS();equipLoadout(true)});
 // gyro: integrate device rotation rate (deg/s), mapped to the screen's current orientation
 const FRAMED=(()=>{try{return window.top!==window.self}catch(e){return true}})();
 let gyroOn=false,gyroSeen=0;const gyroRate={u:0,r:0};
@@ -224,7 +232,7 @@ function resetGame(){score=0;round=1;P.pos.set(0,0,14.5);P.vel.set(0,0,0);P.yaw=
   wi=0;equipLoadout(false);equipP.x.set(0,-.35,.05);equipR.x.set(-1.1,.2,0);
   for(const b of bbs){b.on=false;b.m.visible=b.tr.visible=false}spawnRound();updAmmo();updHud()}
 function setVol(){if(master)master.gain.value=settings.vol*.9}
-function begin(){initAudio();setVol();if(IS_TOUCH&&settings.gyro&&!gyroOn)enableGyro();if(AC&&AC.state==='suspended')AC.resume();for(const o of['start','over','pause','help'])$(o).hidden=true;if(state!=='paused')resetGame();state='play';lock();if(IS_TOUCH){$('bAim').classList.remove('on');$('bCrouch').classList.remove('on')}}
+function begin(){initAudio();setVol();if(IS_TOUCH&&settings.gyro&&!gyroOn)enableGyro();if(AC&&AC.state==='suspended')AC.resume();for(const o of['start','over','pause','help'])$(o).hidden=true;if(state!=='paused')resetGame();state='play';lock();if(IS_TOUCH){$('bAim').classList.remove('on');$('bCrouch').classList.remove('on');leanTouch=0;$('bLeanL').classList.remove('on');$('bLeanR').classList.remove('on')}}
 function pause(){if(state!=='play')return;state='paused';input.fire=false;$('pscore').textContent=score;$('pround').textContent=round;$('pause').hidden=false}
 function toMenu(){for(const o of['over','pause','help','settings'])$(o).hidden=true;for(const b of bots)scene.remove(b.g);bots=[];for(const b of bbs){b.on=false;b.m.visible=b.tr.visible=false}P.pos.set(0,0,14.5);P.alive=true;P.health=100;wi=0;state='menu';equipLoadout(false);menuInfo();$('start').hidden=false}
 function menuInfo(){$('mGun').textContent=GUNS[loadout.primary].short;$('mBest').textContent=best}
@@ -272,6 +280,8 @@ function renderPreview(dt){pvRot+=pvSpin*dt*.5;pvHold.rotation.set(.12,-PI/2+Mat
 
 /* ---------------- update ---------------- */
 const fwd=new V3(),rgt=new V3(),wish=new V3();
+let leanT=0,leanTouch=0;const leanV=new V3(),leanO=new V3();
+function leanTarget(){if(state!=='play'||sprintT>.5)return 0;const k=(keys.KeyE?1:0)-(keys.KeyQ?1:0);return k||leanTouch}
 function updatePlayer(dt){
   // look
   const sens=(IS_TOUCH?.0042:.0022)*settings.look;let adsMul=lerp(1,(W.scope?.3:.62)*settings.adsLook/.8,adsT);
@@ -362,7 +372,7 @@ function updateViewmodel(dt){
   vPos.add(swayP.x).add(recP.x).add(equipP.x).add(landP.x);
   vRot.add(swayR.x).add(recR.x).add(equipR.x);
   vPos.x+=shake*rand(-.002,.002);vPos.y+=shake*rand(-.002,.002);
-  vmRoot.position.copy(vPos);vmRoot.rotation.set(vRot.x,vRot.y,vRot.z,'YXZ');
+  vmRoot.position.copy(vPos);vmRoot.position.x+=leanT*.012;vmRoot.rotation.set(vRot.x,vRot.y,vRot.z-leanT*.09,'YXZ');
   // parts
   const Pp=W2.P;
   if(Pp.dust){boltT=Math.max(0,boltT-dt);Pp.bolt.position.z=-.006+(boltT>0?Math.sin((1-boltT/.05)*PI)*.02:0)}
@@ -410,8 +420,11 @@ function updateCamera(dt){
   const hs=Math.hypot(P.vel.x,P.vel.z);const ba=bobAmp*(1-adsT*.7)*(1+sprintT*.5);
   const bobY=-Math.abs(Math.sin(bobPhase))*.032*ba+.016*ba;const bobX=Math.sin(bobPhase)*.012*ba;
   camera.position.set(P.pos.x+rgt.x*bobX,P.pos.y+eyeH()+bobY+camLand.x.y,P.pos.z+rgt.z*bobX);
+  leanT=lerp(leanT,leanTarget(),1-Math.exp(-10*dt));
+  if(Math.abs(leanT)>.002){const sg=Math.sign(leanT);leanO.copy(camera.position);leanV.set(rgt.x*sg,0,rgt.z*sg);let d=Math.abs(leanT)*.34;const t=rayWorld(leanO,leanV,d+.25);if(isFinite(t))d=Math.max(0,Math.min(d,t-.25));
+    camera.position.addScaledVector(leanV,d);camera.position.y-=Math.abs(leanT)*.045}
   const lx=P.vel.x*Math.cos(P.yaw)-P.vel.z*Math.sin(P.yaw);
-  camera.rotation.set(P.pitch+P.punch+camKick.x.x*.6+shake*rand(-.006,.006),P.yaw+camKick.x.y*.3+shake*rand(-.006,.006),-lx*.0035+Math.sin(bobPhase)*.0035*ba+camKick.x.z*.05);
+  camera.rotation.set(P.pitch+P.punch+camKick.x.x*.6+shake*rand(-.006,.006),P.yaw+camKick.x.y*.3+shake*rand(-.006,.006),-lx*.0035+Math.sin(bobPhase)*.0035*ba+camKick.x.z*.05-leanT*.16);
   const fovT=lerp(75,W.adsFov,smooth(clamp(adsT,0,1)))+sprintT*5;if(Math.abs(camera.fov-fovT)>.01){camera.fov=fovT;camera.updateProjectionMatrix()}
   sun.target.position.set(0,0,0);
 }
@@ -429,7 +442,7 @@ function updateBBs(dt){
           if(!b.whiz&&!hitP){_d.set(P.pos.x,P.pos.y+eyeH(),P.pos.z);if(_d.distanceTo(b.p)<1.6){b.whiz=true;const rel=Math.atan2(b.p.x-P.pos.x,b.p.z-P.pos.z);SFX.whiz(-Math.sin(rel-P.yaw)*.8)}}}
       }
       if(t<=l){b.p.addScaledVector(_a,t);
-        if(hitBot){const kill=hitBot.damage(head?100:b.dmg,head);if(kill)feed(head?'ยิงหัว! บอทออกจากเกม':'บอทโดนยิงออก');score+=kill?(head?150:100):10;hitMarker(kill);if(kill){SFX.kill();updHud();checkRound()}else SFX.hit();burst(b.p,5,_a.clone().negate(),false);b.on=false;b.m.visible=b.tr.visible=false;updHud();break}
+        if(hitBot){const kill=hitBot.damage(head?100:b.dmg,head);if(kill){feed(head?'ยิงหัว! บอทออกจากเกม':'บอทโดนยิงออก');killBadge(head)}score+=kill?(head?150:100):10;hitMarker(kill);if(kill){SFX.kill(head,streak);updHud();checkRound()}else SFX.hit();burst(b.p,5,_a.clone().negate(),false);b.on=false;b.m.visible=b.tr.visible=false;updHud();break}
         if(hitP){hurtPlayer(6+Math.min(round,8)*.5,b.p);b.on=false;b.m.visible=b.tr.visible=false;break}
         // surface: bounce
         burst(b.p,b.dead?1:4,nrm,false);if(!b.dead){decal(b.p,nrm);dustPuff(b.p);const d=b.p.distanceTo(camera.position);if(d<25){const rel=Math.atan2(b.p.x-P.pos.x,b.p.z-P.pos.z);SFX.impact(-Math.sin(rel-P.yaw)*.6,d)}}

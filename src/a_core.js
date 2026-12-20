@@ -242,7 +242,10 @@ const SFX={
   step(){nz(.06,'lowpass',rand(450,650),.7,.14);tn(90,60,.04,'sine',.08)},
   land(v){nz(.1,'lowpass',380,.7,clamp(v*.05,.1,.45));tn(80,45,.08,'sine',.2)},
   hit(){tn(1700,1500,.04,'sine',.16)},
-  kill(){tn(900,1500,.07,'triangle',.16);tn(1500,1500,.08,'sine',.08,0,.06)},
+  kill(head,st=1){// low thump + metallic two-tone ding, brighter shimmer on headshots
+    tn(150,48,.22,'sine',.5);nz(.12,'lowpass',900,.7,.22,0,200);
+    const up=Math.min(st-1,3)*120;tn(1180+up,1180+up,.35,'triangle',.16,0,.03);tn(1770+up,1770+up,.42,'sine',.1,0,.03);tn(2950+up,2950+up,.22,'sine',.04,0,.03);
+    if(head){tn(2400,4200,.09,'sine',.07,0,.0);tn(3540,3540,.5,'sine',.06,0,.1);tn(2360,2360,.55,'triangle',.07,0,.1);nz(.25,'highpass',6000,.6,.05,0,9000,.08)}},
   impact(p,dist){nz(.03,'highpass',3000,.6,clamp(.25/(1+dist*.25),.005,.2),p)},
   bot(p,dist){const g=clamp(.7/(1+dist*.12),.03,.4);nz(.06,'bandpass',clamp(2200-dist*40,700,2200),.8,g,p);tn(150,70,.04,'square',g*.25,p)},
   whiz(p){nz(.12,'bandpass',5200,4,.22,p,1800)},

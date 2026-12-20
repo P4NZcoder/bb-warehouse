@@ -1,0 +1,7 @@
+Gun models
+==========
+The six gun models in src/a2_models.js are converted from these packs:
+- "Flat Guns West" (CC0 1.0, public domain), OpenGameArt: https://opengameart.org/content/cc0-flat-guns-west
+- "Flat Guns East" (CC0 1.0, public domain), OpenGameArt: https://opengameart.org/content/cc0-flat-guns-east
+Copies were taken from the GitHub repository petroulacl/fps-asset-kit, whose README lists both packs as CC0.
+CC0 needs no credit, but we credit the creators anyway. Thank you.

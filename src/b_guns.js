@@ -328,6 +328,65 @@ function addSide(P,type,m){if(!P.side||type==='none')return;const s=P.side,R=P.r
   if(!P.sideUnder)B(.008,.012,.03,m.m2,-.008,0,0,g);
 }
 
+/* ---------------- imported CC0 gun models (Flat Guns West/East, CC0) ---------------- */
+const GLBC=new Map();
+function b64(s,T){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new T(u.buffer)}
+function glbDecode(id,bn,gi){const k=id+'|'+bn+'|'+gi;let r=GLBC.get(k);if(r)return r;const D=GLBDATA[id],g=D.parts[bn].g[gi];
+  const q=b64(g.q,Int16Array),ix=b64(g.i,g.big?Uint32Array:Uint16Array);const p=new Float32Array(q.length);
+  for(let i=0;i<q.length;i++){const c=i%3;p[i]=D.mn[c]+(q[i]+32768)/65535*D.ext[c]}
+  r={p,ix};GLBC.set(k,r);return r}
+function glbBox(id,bn){const b=new THREE.Box3(),v=new V3();const P=GLBDATA[id].parts[bn];if(!P)return null;P.g.forEach((g,gi)=>{const{p}=glbDecode(id,bn,gi);for(let i=0;i<p.length;i+=3)b.expandByPoint(v.set(p[i],p[i+1],p[i+2]))});return b}
+function glbMat(m,mt,ownCache){const n=mt.n;
+  if(/Brown|Red|Black_Lighter/.test(n))return m.furn;
+  if(/Black/.test(n))return m.metal;
+  let x=ownCache[n];if(!x)x=ownCache[n]=new THREE.MeshStandardMaterial({color:new THREE.Color(mt.c).convertSRGBToLinear(),roughness:/Yellow/.test(n)?.35:.5,metalness:/Yellow/.test(n)?.9:.55});return x}
+function glbPart(id,bn,par,off,m,own){const D=GLBDATA[id],P=D.parts[bn];if(!P)return;
+  P.g.forEach((g,gi)=>{const k=id+'|'+bn+'|'+gi+'|'+off.x.toFixed(4)+','+off.y.toFixed(4)+','+off.z.toFixed(4);let geo=GLBC.get(k);
+    if(!geo){const{p,ix}=glbDecode(id,bn,gi);const pos=new Float32Array(p.length),uv=new Float32Array(p.length/3*2);
+      for(let i=0,j=0;i<p.length;i+=3,j+=2){pos[i]=p[i]-off.x;pos[i+1]=p[i+1]-off.y;pos[i+2]=p[i+2]-off.z;uv[j]=p[i+2]*6+p[i]*3;uv[j+1]=p[i+1]*6}
+      geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(ix,1));
+      geo=geo.toNonIndexed();geo.computeVertexNormals();geo.userData.cached=true;GLBC.set(k,geo)}
+    const me=new THREE.Mesh(geo,glbMat(m,D.mats[g.m],own));me.position.copy(off);par.add(me)})}
+const GLB_SPEC={
+ m4:{kind:'mag',charge:'ar',ch:'Charging_Handle',dust:'Dust_Cover',bolt:'Bolt',eyeD:.25},
+ ak:{kind:'mag',charge:'ak',ch:'Bolt',eyeD:.24},
+ mp5:{kind:'mag',charge:'hk',ch:'Bolt',eyeD:.2},
+ vsr:{kind:'bolt',charge:'bolt',rbolt:'Bolt'},
+ m870:{kind:'pump',charge:'pump',pump:'Pump',hide:['Shell'],eyeD:.15},
+ g17:{kind:'pistol',charge:'slide',slide:'Slide'}};
+function buildGLB(id,cfg,m){const D=GLBDATA[id],S=GLB_SPEC[id];
+  const R=new THREE.Group(),P={root:R,kind:S.kind,charge:S.charge};const own={};const Z=new V3();
+  const used=new Set([S.ch,S.dust,S.bolt,S.rbolt,S.pump,S.slide,'Magazine',...(S.hide||[])]);
+  for(const bn of Object.keys(D.parts))if(!used.has(bn))glbPart(id,bn,R,Z,m,own);
+  const body=glbBox(id,'Body');const A=D.att;const att=n=>A[n]?new V3(...A[n]):null;
+  // magazine (pivot at its top so a long mag grows downward)
+  const mb=glbBox(id,'Magazine');
+  if(mb){const top=new V3((mb.min.x+mb.max.x)/2,mb.max.y,(mb.min.z+mb.max.z)/2);P.magSeat=top.clone();P.magGrab=new V3(top.x,mb.min.y+.025,(mb.min.z+mb.max.z)/2);
+    P.mag=new THREE.Group();P.mag.position.copy(top);R.add(P.mag);const inner=new THREE.Group();P.mag.add(inner);glbPart(id,'Magazine',inner,top,m,own);inner.children.forEach(c=>c.position.sub(top));
+    if(cfg.mag==='ext')inner.scale.y=1.35}
+  if(S.ch){const b=glbBox(id,S.ch);const c=b.getCenter(new V3());P.ch=new THREE.Group();P.ch.position.copy(c);P.chRest=c.clone();P.chAxis=new V3(0,0,1);R.add(P.ch);glbPart(id,S.ch,P.ch,c,m,own);P.ch.children.forEach(x=>x.position.set(0,0,0))}
+  if(S.dust){const pv=new V3(...D.parts[S.dust].pv);P.dust=new THREE.Group();P.dust.position.copy(pv);R.add(P.dust);glbPart(id,S.dust,P.dust,pv,m,own);P.dust.children.forEach(x=>x.position.set(0,0,0))}
+  if(S.bolt){P.bolt=new THREE.Group();R.add(P.bolt);const o=new V3(0,0,-.006);glbPart(id,S.bolt,P.bolt,o,m,own);P.bolt.children.forEach(x=>x.position.set(0,0,.006))}
+  if(S.rbolt){const pv=new V3(...D.parts[S.rbolt].pv);P.bolt=new THREE.Group();P.bolt.position.copy(pv);P.boltRest=pv.clone();R.add(P.bolt);glbPart(id,S.rbolt,P.bolt,pv,m,own);P.bolt.children.forEach(x=>x.position.set(0,0,0))}
+  if(S.pump){const b=glbBox(id,S.pump);const c=b.getCenter(new V3());P.pump=new THREE.Group();P.pump.position.copy(c);P.pumpRest=c.clone();R.add(P.pump);glbPart(id,S.pump,P.pump,c,m,own);P.pump.children.forEach(x=>x.position.set(0,0,0));P.H=c.clone()}
+  if(S.slide){P.slide=new THREE.Group();R.add(P.slide);glbPart(id,S.slide,P.slide,Z,m,own);P.slide.children.forEach(x=>x.position.set(0,0,0))}
+  // muzzle / attach points
+  let mz=att('Attach_Muzzle');if(!mz){const v=new V3();let top=-1;GLBDATA[id].parts.Body.g.forEach((g,gi)=>{const{p}=glbDecode(id,'Body',gi);for(let i=0;i<p.length;i+=3)if(p[i+2]<body.min.z+.006&&p[i+1]>top)top=p[i+1]});mz=new V3(0,top-.011,body.min.z)}
+  P.muzzleBase=mz;P.tipLen=S.kind==='pistol'?0:.024;P.tipR=S.kind==='pistol'?0:.0105;
+  const sc=att('Attach_Scope');P.railTop=S.kind==='pistol'?null:(sc?sc.y:null);P.opticZ=sc?sc.z:0;
+  const rb=att('Attach_RailBottom'),rs=att('Attach_RailSideRight');
+  if(S.kind==='pistol'){P.side=rb?new V3(0,rb.y+.009,rb.z):null;P.sideUnder=true;P.under=null}
+  else{P.side=rs?new V3(rs.x-.012,rs.y,rs.z):new V3(.014,mz.y,mz.z+.07);P.under=rb||null}
+  if(!P.H){const hz=rb?rb.z+.01:mz.z+.15,hy=rb?rb.y+.024:mz.y-.01;P.H=new V3(0,hy,hz)}
+  P.HR=E(PI/2,.75,0);P.Hs=1.12;
+  // iron sight line: highest point near the front and the rear
+  const hi=(z0,z1)=>{let t=-1;for(const bn of Object.keys(D.parts)){if(bn==='Magazine')continue;D.parts[bn].g.forEach((g,gi)=>{const{p}=glbDecode(id,bn,gi);for(let i=0;i<p.length;i+=3)if(p[i+2]>z0&&p[i+2]<z1&&Math.abs(p[i])<.004&&p[i+1]>t)t=p[i+1]})}return t};
+  if(S.kind==='pistol'){const sb=glbBox(id,S.slide);P.ironY=sb.max.y+.001;P.ironEyeZ=.37}
+  else if(S.kind==='bolt'){P.ironY=null}
+  else{const fy=hi(mz.z,mz.z+.2);P.ironY=fy;P.ironEyeZ=(sc?sc.z:0)+.05+S.eyeD}
+  if(S.kind==='pump'){const lb=glbBox(id,'Lifter')||glbBox(id,'Shell');P.loadPort=lb?lb.getCenter(new V3()):new V3(0,mz.y-.04,-.05)}
+  P.glb=true;return P}
+
 /* ---------------- gun definitions ---------------- */
 const OPT_LABEL={optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
 const OPT_NAMES={optic:{none:'ศูนย์เหล็ก',reddot:'เรดดอท',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
@@ -373,7 +432,7 @@ function saveLoadout(){try{localStorage.setItem('bbw-loadout',JSON.stringify(loa
 // build a complete weapon (model + stats) from its loadout
 function buildWeapon(id){
   const d=GUNS[id],cfg=loadout.guns[id],m=skinMats(cfg.skin);
-  const P=d.build(cfg,m);
+  const P=(typeof settings==='undefined'||settings.gunModel!=='code')&&typeof GLBDATA!=='undefined'&&GLBDATA[id]?buildGLB(id,cfg,m):d.build(cfg,m);
   const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);
