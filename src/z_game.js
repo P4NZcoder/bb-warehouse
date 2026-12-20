@@ -179,7 +179,7 @@ $('eReset').addEventListener('click',()=>{layout={};applyLayout();select(null)})
 $('eCancel').addEventListener('click',()=>closeEdit(false));
 $('eDone').addEventListener('click',()=>closeEdit(true));
 // settings panel
-function syncSettingsUI(){$('sGyro').checked=!!settings.gyro;$('sGyroSens').value=settings.gyroSens;$('sGyroVal').textContent=(+settings.gyroSens).toFixed(1);$('sInvY').checked=!!settings.invY;$('sLook').value=settings.look;$('sLookVal').textContent=(+settings.look).toFixed(1);$('sAdsLook').value=settings.adsLook;$('sAdsLookVal').textContent=(+settings.adsLook).toFixed(2);$('sAssist').checked=!!settings.assist;$('sVol').value=settings.vol;$('sVolVal').textContent=Math.round(settings.vol*100);$('sQual').value=settings.qual}
+function syncSettingsUI(){$('sGyro').checked=!!settings.gyro;$('sGyroSens').value=settings.gyroSens;$('sGyroVal').textContent=(+settings.gyroSens).toFixed(1);$('sInvY').checked=!!settings.invY;$('sSwap').checked=!!settings.swapAxes;$('sInvX').checked=!!settings.invX;$('sLook').value=settings.look;$('sLookVal').textContent=(+settings.look).toFixed(1);$('sAdsLook').value=settings.adsLook;$('sAdsLookVal').textContent=(+settings.adsLook).toFixed(2);$('sAssist').checked=!!settings.assist;$('sVol').value=settings.vol;$('sVolVal').textContent=Math.round(settings.vol*100);$('sQual').value=settings.qual}
 function openSettings(from){setFrom=from;for(const o of['start','pause','help'])$(o).hidden=true;syncSettingsUI();$('settings').hidden=false}
 $('sClose').addEventListener('click',()=>{$('settings').hidden=true;$(setFrom).hidden=false});
 $('sLayout').addEventListener('click',openEdit);
@@ -188,6 +188,8 @@ $('pSet').addEventListener('click',()=>openSettings('pause'));
 $('sGyroSens').addEventListener('input',e=>{settings.gyroSens=+e.target.value;$('sGyroVal').textContent=settings.gyroSens.toFixed(1);saveS()});
 $('sLook').addEventListener('input',e=>{settings.look=+e.target.value;$('sLookVal').textContent=settings.look.toFixed(1);saveS()});
 $('sInvY').addEventListener('change',e=>{settings.invY=e.target.checked;saveS()});
+$('sSwap').addEventListener('change',e=>{settings.swapAxes=e.target.checked;saveS()});
+$('sInvX').addEventListener('change',e=>{settings.invX=e.target.checked;saveS()});
 $('sGyro').addEventListener('click',e=>{settings.gyro=e.target.checked;saveS();if(settings.gyro){$('gyroNote').textContent='กำลังเปิดไจโร…';enableGyro()}else{disableGyro();$('gyroNote').textContent='ปิดไจโรแล้ว'}});
 $('sAdsLook').addEventListener('input',e=>{settings.adsLook=+e.target.value;$('sAdsLookVal').textContent=settings.adsLook.toFixed(2);saveS()});
 $('sAssist').addEventListener('change',e=>{settings.assist=e.target.checked;saveS()});
@@ -196,9 +198,12 @@ $('sQual').addEventListener('change',e=>{settings.qual=e.target.value;saveS();ap
 // gyro: integrate device rotation rate (deg/s), mapped to the screen's current orientation
 const FRAMED=(()=>{try{return window.top!==window.self}catch(e){return true}})();
 let gyroOn=false,gyroSeen=0;const gyroRate={u:0,r:0};
-function onMotion(e){const rr=e.rotationRate;if(!rr||(rr.beta==null&&rr.gamma==null))return;gyroSeen=performance.now();const b=rr.beta||0,g=rr.gamma||0;
+// iOS WebKit reports rotationRate.alpha about the device X axis and beta about Y (spec: beta = X, gamma = Y)
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function onMotion(e){const rr=e.rotationRate;if(!rr||(rr.alpha==null&&rr.beta==null&&rr.gamma==null))return;gyroSeen=performance.now();const b=(IOS?rr.alpha:rr.beta)||0,g=(IOS?rr.beta:rr.gamma)||0;
   const ang=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(+window.orientation||0);
   let u,r;if(ang===90){u=b;r=-g}else if(ang===270||ang===-90){u=-b;r=g}else if(ang===180){u=-g;r=-b}else{u=g;r=b}
+  if(settings.swapAxes){const t=u;u=r;r=t}if(settings.invX)u=-u;
   gyroRate.u=u;gyroRate.r=r}
 function disableGyro(){gyroOn=false;gyroRate.u=gyroRate.r=0;removeEventListener('devicemotion',onMotion)}
 function gyroFail(msg){disableGyro();settings.gyro=false;saveS();$('sGyro').checked=false;$('gyroNote').textContent=msg}
