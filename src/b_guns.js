@@ -387,6 +387,35 @@ function buildGLB(id,cfg,m){const D=GLBDATA[id],S=GLB_SPEC[id];
   if(S.kind==='pump'){const lb=glbBox(id,'Lifter')||glbBox(id,'Shell');P.loadPort=lb?lb.getCenter(new V3()):new V3(0,mz.y-.04,-.05)}
   P.glb=true;return P}
 
+/* ---------------- textured CC BY gun models (see credits in help) ---------------- */
+const REALTEX={};
+function realTex(id){if(REALTEX[id])return REALTEX[id];const D=REALDATA[id].tex;const mk=(uri,srgb)=>{const t=new THREE.Texture();const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true};im.src=uri;t.flipY=false;if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
+  const a=mk(D.a,true),n=mk(D.n,false),mr=mk(D.mr,false);
+  const mat=new THREE.MeshStandardMaterial({map:a,normalMap:n,roughnessMap:mr,metalnessMap:mr,roughness:1,metalness:1,envMapIntensity:1.15});
+  return REALTEX[id]=mat}
+function realGeo(id,role){const k='R|'+id+'|'+role;let g=GLBC.get(k);if(g)return g;const D=REALDATA[id],E=D.parts[role];
+  const q=b64(E.q,Int16Array),n=b64(E.n,Int8Array),uv=b64(E.uv,Uint16Array),ix=b64(E.i,E.big?Uint32Array:Uint16Array);
+  const pos=new Float32Array(q.length),nr=new Float32Array(n.length),u=new Float32Array(uv.length);
+  for(let i=0;i<q.length;i++){const c=i%3;pos[i]=D.mn[c]+(q[i]+32768)/65535*D.ext[c];nr[i]=n[i]/127}for(let i=0;i<uv.length;i++)u[i]=uv[i]/65535;
+  g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nr,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));
+  g.computeBoundingBox();g.userData.cached=true;GLBC.set(k,g);return g}
+function realPart(id,role,par,off){const D=REALDATA[id];if(!D.parts[role])return null;const me=new THREE.Mesh(realGeo(id,role),realTex(id));me.position.set(-off.x,-off.y,-off.z);me.castShadow=false;par.add(me);return me}
+const REAL_SPEC={m4:{kind:'mag',charge:'ar'},ak:{kind:'mag',charge:'ak'},mp5:{kind:'mag',charge:'hk'},g17:{kind:'pistol',charge:'slide'}};
+function buildReal(id,cfg,m){const D=REALDATA[id],S=REAL_SPEC[id],T=D.pts;const R=new THREE.Group(),P={root:R,kind:S.kind,charge:S.charge};const Z=new V3();
+  realPart(id,'body',R,Z);const bx=r=>{const p=D.parts[r];return p?new THREE.Box3(new V3(...p.bmin),new V3(...p.bmax)):null};
+  const mb=bx('mag');if(mb){const top=new V3((mb.min.x+mb.max.x)/2,mb.max.y,(mb.min.z+mb.max.z)/2);P.magSeat=top.clone();P.magGrab=new V3(top.x,mb.min.y+.025,top.z);
+    P.mag=new THREE.Group();P.mag.position.copy(top);R.add(P.mag);const inner=new THREE.Group();P.mag.add(inner);realPart(id,'mag',inner,top);if(cfg.mag==='ext')inner.scale.y=1.3}
+  if(D.parts.ch){const c=bx('ch').getCenter(new V3());P.ch=new THREE.Group();P.ch.position.copy(c);P.chRest=c.clone();P.chAxis=new V3(0,0,1);R.add(P.ch);realPart(id,'ch',P.ch,c)}
+  if(D.parts.dust){const b=bx('dust');const hv=new V3(b.max.x,b.min.y,(b.min.z+b.max.z)/2);P.dust=new THREE.Group();P.dust.position.copy(hv);R.add(P.dust);realPart(id,'dust',P.dust,hv)}
+  if(D.parts.bolt){P.bolt=new THREE.Group();R.add(P.bolt);realPart(id,'bolt',P.bolt,new V3(0,0,-.006))}
+  if(D.parts.slide){P.slide=new THREE.Group();R.add(P.slide);realPart(id,'slide',P.slide,Z)}
+  const mz=new V3(...T.muzzle);P.muzzleBase=mz;P.tipLen=S.kind==='pistol'?0:.022;P.tipR=S.kind==='pistol'?0:.0105;
+  if(S.kind==='pistol'){const sb=bx('slide');P.railTop=null;P.opticZ=0;P.ironY=sb.max.y+.0005;P.ironEyeZ=.37;const fb=bx('body');P.side=new V3(0,fb.min.y+.034,mz.z+.07);P.sideUnder=true;P.under=null;P.H=new V3(-.004,-.05,.012);P.HR=E(-.38,0,.12);P.Hs=1}
+  else{P.railTop=T.rail[1];P.opticZ=T.rail[2];P.ironY=T.iron[1];P.ironEyeZ=T.iron[2];P.under=new V3(...T.under);P.side=new V3(T.side[0]-.0,T.side[1],T.side[2]);
+    P.H=new V3(0,T.under[1]+.024,T.under[2]);P.HR=E(PI/2,.75,0);P.Hs=1.12;
+    const rail=new THREE.Group();R.add(rail);P.ironDown=rail}
+  P.real=true;return P}
+
 /* ---------------- gun definitions ---------------- */
 const OPT_LABEL={optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
 const OPT_NAMES={optic:{none:'ศูนย์เหล็ก',reddot:'เรดดอท',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
@@ -432,7 +461,7 @@ function saveLoadout(){try{localStorage.setItem('bbw-loadout',JSON.stringify(loa
 // build a complete weapon (model + stats) from its loadout
 function buildWeapon(id){
   const d=GUNS[id],cfg=loadout.guns[id],m=skinMats(cfg.skin);
-  const P=(typeof settings==='undefined'||settings.gunModel!=='code')&&typeof GLBDATA!=='undefined'&&GLBDATA[id]?buildGLB(id,cfg,m):d.build(cfg,m);
+  const gm=typeof settings==='undefined'?'real':settings.gunModel;const P=gm==='code'?d.build(cfg,m):(gm!=='glb'&&typeof REALDATA!=='undefined'&&REALDATA[id])?buildReal(id,cfg,m):(typeof GLBDATA!=='undefined'&&GLBDATA[id])?buildGLB(id,cfg,m):d.build(cfg,m);
   const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);

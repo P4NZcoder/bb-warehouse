@@ -226,9 +226,17 @@ function los(a,b){_c.subVectors(b,a);const l=_c.length();_c.divideScalar(l);for(
 
 /* ---------------- audio ---------------- */
 let AC=null,master=null,nbuf=null;
-function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.7;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);nbuf=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.7;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);nbuf=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;decodeSamples()}catch(e){AC=null}}
 function out(pan){if(!AC)return null;let n=master;if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(master);n=p}return n}
 function nz(dur,type,f,q,gain,pan=0,f2,delay=0){const o=out(pan);if(!o)return;const t=AC.currentTime+delay;const s=AC.createBufferSource();s.buffer=nbuf;s.playbackRate.value=rand(.9,1.1);const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(o);s.start(t,Math.random()*.3);s.stop(t+dur+.02)}
+const SBUF={};let sDecoded=false;const SVOICES=[];
+function decodeSamples(){if(sDecoded||!AC||typeof SFXDATA==='undefined')return;sDecoded=true;
+  for(const k in SFXDATA){try{const bin=atob(SFXDATA[k]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const pr=AC.decodeAudioData(u.buffer,b=>{SBUF[k]=b},()=>{});if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}}
+function playS(k,gain=1,rate=1,pan=0,delay=0){const b=SBUF[k];const o=out(pan);if(!b||!o)return false;const t=AC.currentTime+delay;
+  const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=rate;const g=AC.createGain();g.gain.value=gain;s.connect(g);g.connect(o);s.start(t);
+  SVOICES.push({s,g});while(SVOICES.length>6){const v=SVOICES.shift();try{v.g.gain.setTargetAtTime(0,AC.currentTime,.03);v.s.stop(AC.currentTime+.15)}catch(e){}}
+  s.onended=()=>{const i=SVOICES.findIndex(v=>v.s===s);if(i>=0)SVOICES.splice(i,1)};return true}
 function tn(f1,f2,dur,type,gain,pan=0,delay=0){const o=out(pan);if(!o)return;const t=AC.currentTime+delay;const s=AC.createOscillator();s.type=type;s.frequency.setValueAtTime(f1,t);s.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);const g=AC.createGain();g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(g);g.connect(o);s.start(t);s.stop(t+dur+.02)}
 const SFX={
   rifle(){nz(.07,'bandpass',2400,.9,.55);nz(.05,'lowpass',700,.8,.5);tn(180,70,.045,'square',.12);nz(.03,'highpass',5000,.5,.12,0,null,.035)},
@@ -242,7 +250,10 @@ const SFX={
   step(){nz(.06,'lowpass',rand(450,650),.7,.14);tn(90,60,.04,'sine',.08)},
   land(v){nz(.1,'lowpass',380,.7,clamp(v*.05,.1,.45));tn(80,45,.08,'sine',.2)},
   hit(){tn(1700,1500,.04,'sine',.16)},
-  kill(head,st=1){// low thump + metallic two-tone ding, brighter shimmer on headshots
+  kill(head,st=1){
+    if(playS('kill',.95,1+Math.min(st-1,3)*.04)){if(head)playS('headshot',.9,1,0,.02);
+      if(st>=2){nz(.35,'highpass',400,.8,.12,0,7000);tn(220,40,.45,'sine',.45,0,.28);tn(880*Math.pow(1.12,Math.min(st,5)),1760*Math.pow(1.12,Math.min(st,5)),.25,'triangle',.06,0,.3);nz(.3,'bandpass',3000,1.2,.08,0,1200,.3)}
+      return}
     tn(150,48,.22,'sine',.5);nz(.12,'lowpass',900,.7,.22,0,200);
     const up=Math.min(st-1,3)*120;tn(1180+up,1180+up,.35,'triangle',.16,0,.03);tn(1770+up,1770+up,.42,'sine',.1,0,.03);tn(2950+up,2950+up,.22,'sine',.04,0,.03);
     if(head){tn(2400,4200,.09,'sine',.07,0,.0);tn(3540,3540,.5,'sine',.06,0,.1);tn(2360,2360,.55,'triangle',.07,0,.1);nz(.25,'highpass',6000,.6,.05,0,9000,.08)}},

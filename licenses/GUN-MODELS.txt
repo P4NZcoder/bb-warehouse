@@ -1,7 +1,12 @@
 Gun models
 ==========
-The six gun models in src/a2_models.js are converted from these packs:
-- "Flat Guns West" (CC0 1.0, public domain), OpenGameArt: https://opengameart.org/content/cc0-flat-guns-west
-- "Flat Guns East" (CC0 1.0, public domain), OpenGameArt: https://opengameart.org/content/cc0-flat-guns-east
-Copies were taken from the GitHub repository petroulacl/fps-asset-kit, whose README lists both packs as CC0.
-CC0 needs no credit, but we credit the creators anyway. Thank you.
+Textured models (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/), reduced in size and repositioned for this game:
+- M4 slot: "M16 Assault Rifle" by Mateusz Woliński (sketchfab.com/jeandiz), https://sketchfab.com/3d-models/m16-assault-rifle-339d0f7b21024387853dd926a5d51b50
+  Copy taken from the GitHub repository jasperpell/tac-force (src/assets/3d-models/assault_rifle, with its license.txt).
+- AK slot: "FPS AK-74m animations" by Cransh, https://skfb.ly/oBq6Q
+- MP5 slot: "Animated MP5" by JUST, https://skfb.ly/oKYRx
+- G17 slot: "fps pistol Animated" by DJMaesen, https://sketchfab.com/3d-models/fps-pistol-animated-a8cdd6c2e936484aaf67e1786c8320d9
+  These three were taken from the GitHub repository jarchenn/enlistedv2 (content/weapons/models), whose docs/credits.md lists them as CC BY 4.0.
+Low-poly models (CC0 1.0, public domain), used for VSR, M870 and the "low-poly" setting:
+- "Flat Guns West" and "Flat Guns East", OpenGameArt (https://opengameart.org/content/cc0-flat-guns-west, https://opengameart.org/content/cc0-flat-guns-east), via the GitHub repository petroulacl/fps-asset-kit.
+Gun and kill sounds in src/a4_sfx.js were made with ElevenLabs sound effects.

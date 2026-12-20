@@ -118,6 +118,8 @@ function fire(){
 }
 let boltT=0,slideT=0,puffT=1,noSprint=0;
 function gunSound(w){const s=w.snd;
+  const SM={m4:'rifle',ak:'ak',mp5:'smg',vsr:'sniper',m870:'shotgun',g17:'pistol'};const r=rand(.96,1.04);
+  if(playS(w.suppressed?'supp':SM[w.id],w.suppressed?.9:1,r)){tn(w.suppressed?90:130,40,.08,'sine',w.suppressed?.12:.28);return}
   if(w.suppressed){nz(.08,'lowpass',1100*s.pitch,.7,.4);tn(130*s.pitch,60,.05,'sine',.14);nz(.03,'highpass',3600,.5,.07,0,null,.03);return}
   if(s.pistol){SFX.pistol();return}
   if(s.spring){nz(.1,'bandpass',s.f,.8,.6);tn(95,45,.09,'square',.2);nz(.05,'highpass',4200,.6,.22,0,null,.04);tn(2200,1400,.03,'triangle',.06,0,.08);return}
@@ -164,7 +166,7 @@ addEventListener('touchend',tend);addEventListener('touchcancel',tend);
 /* ---------------- settings, button layout, gyro ---------------- */
 const LKEY='bbw-layout',SKEY='bbw-settings';
 let layout={};try{layout=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){}
-const settings={gyro:false,gyroSens:1.2,invY:false,look:1,adsLook:.8,assist:true,vol:.8,qual:'high',gunModel:'glb'};try{Object.assign(settings,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+const settings={gyro:false,gyroSens:1.2,invY:false,look:1,adsLook:.8,assist:true,vol:.8,qual:'high',gunModel:'real'};try{Object.assign(settings,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}if(settings.gunModel==='glb'&&!settings.gmV2){settings.gunModel='real'}settings.gmV2=1;
 const saveL=()=>{try{localStorage.setItem(LKEY,JSON.stringify(layout))}catch(e){}};
 const saveS=()=>{try{localStorage.setItem(SKEY,JSON.stringify(settings))}catch(e){}};
 const EDIT_IDS=['joy','bFire','bAim','bJump','bReload','bCrouch','bSwap','bLeanL','bLeanR'];
