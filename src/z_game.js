@@ -278,7 +278,7 @@ addEventListener('pointermove',e=>{if(state==='armory'&&pvDrag!==null){pvRot+=(e
 addEventListener('pointerup',()=>{pvDrag=null});
 function renderPreview(dt){pvRot+=pvSpin*dt*.5;pvHold.rotation.set(.12,-PI/2+Math.sin(pvRot)*.75,0);
   const aw=document.querySelector('.aside').getBoundingClientRect().width;const halfW=Math.tan(15*PI/180)*1.6*pvCam.aspect;pvHold.position.set(-(aw/innerWidth)*halfW,-.01,0);
-  renderer.clear();renderer.render(pvScene,pvCam)}
+  renderer.setRenderTarget(null);renderer.clear();renderer.render(pvScene,pvCam)}
 
 /* ---------------- update ---------------- */
 const fwd=new V3(),rgt=new V3(),wish=new V3();
@@ -492,12 +492,50 @@ function frame(now){
   if(state==='armory'){renderPreview(dt);if(!window.__TEST__)requestAnimationFrame(frame);return}
   if(state!=='paused'){updateFx(dt);updateViewmodel(dt);updateCamera(dt);updateHudFx(dt)}
   if(state==='dead')camera.position.y=lerp(camera.position.y,.4,.05);
-  renderer.clear();renderer.render(scene,camera);
-  if(state!=='dead'&&vmScene.visible){renderer.clearDepth();renderer.render(vmScene,vmCam)}
+  renderFrame(state!=='dead'&&vmScene.visible);
   if(!window.__TEST__)requestAnimationFrame(frame);
 }
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=vmCam.aspect=pvCam.aspect=w/h;camera.updateProjectionMatrix();vmCam.updateProjectionMatrix();pvCam.updateProjectionMatrix()}
-function applyQuality(){const low=settings.qual==='low';renderer.setPixelRatio(low?1:Math.min(window.devicePixelRatio||1,IS_TOUCH?1.25:1.75));sun.castShadow=!low;dust.visible=!low;
+/* ---------------- post-processing: HDR target, soft bloom, ACES, vignette, grain (high quality only) ---------------- */
+const POST={on:false,ok:true,rt:null,lv:[],q:null,cam:null,m:{},checked:false};
+function postSize(){return[Math.max(1,Math.floor(innerWidth*renderer.getPixelRatio())),Math.max(1,Math.floor(innerHeight*renderer.getPixelRatio()))]}
+function postInit(){
+  if(POST.rt||!POST.ok)return!!POST.rt;
+  try{
+    if(!renderer.capabilities||!renderer.capabilities.isWebGL2){POST.ok=false;return false}
+    const[w,h]=postSize();const o={type:THREE.HalfFloatType,depthBuffer:false};
+    POST.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:4});
+    for(let i=0;i<4;i++){const s=2<<i;POST.lv.push([new THREE.WebGLRenderTarget(Math.max(1,w/s|0),Math.max(1,h/s|0),o),new THREE.WebGLRenderTarget(Math.max(1,w/s|0),Math.max(1,h/s|0),o)])}
+    POST.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);POST.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));POST.q.frustumCulled=false;POST.sc=new THREE.Scene();POST.sc.add(POST.q);
+    const V='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+    POST.m.bright=new THREE.ShaderMaterial({uniforms:{t:{value:null},thr:{value:1.05}},vertexShader:V,depthTest:false,depthWrite:false,
+      fragmentShader:'uniform sampler2D t;uniform float thr;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb;float l=max(max(c.r,c.g),c.b);float k=smoothstep(thr,thr*2.2,l);gl_FragColor=vec4(min(c*k,vec3(12.)),1.);}'});
+    POST.m.blur=new THREE.ShaderMaterial({uniforms:{t:{value:null},d:{value:new THREE.Vector2()}},vertexShader:V,depthTest:false,depthWrite:false,
+      fragmentShader:'uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb*.227;c+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316;c+=(texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}'});
+    POST.m.comp=new THREE.ShaderMaterial({uniforms:{t:{value:null},b0:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},ex:{value:1.15},bs:{value:.22},tm:{value:0}},vertexShader:V,depthTest:false,depthWrite:false,
+      fragmentShader:`uniform sampler2D t,b0,b1,b2,b3;uniform float ex,bs,tm;varying vec2 vUv;
+vec3 rrt(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}
+vec3 aces(vec3 c){mat3 im=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));mat3 om=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));c*=ex/0.6;c=im*c;c=rrt(c);c=om*c;return clamp(c,0.,1.);}
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec3 c=texture2D(t,vUv).rgb;vec3 b=texture2D(b0,vUv).rgb*.5+texture2D(b1,vUv).rgb*.3+texture2D(b2,vUv).rgb*.25+texture2D(b3,vUv).rgb*.2;
+c+=b*bs;c=aces(c);vec2 q=vUv-.5;c*=1.-dot(q,q)*.55;
+c=mix(c,c*c*(3.-2.*c),.12);c=pow(c,vec3(1./2.2));c+=(h(vUv*731.+tm)-.5)*.018;gl_FragColor=vec4(c,1.);}`});
+    return true}catch(e){POST.ok=false;POST.rt=null;return false}}
+function postResize(){if(!POST.rt)return;const[w,h]=postSize();POST.rt.setSize(w,h);POST.lv.forEach((p,i)=>{const s=2<<i;p[0].setSize(Math.max(1,w/s|0),Math.max(1,h/s|0));p[1].setSize(Math.max(1,w/s|0),Math.max(1,h/s|0))})}
+function postPass(mat,target){POST.q.material=mat;renderer.setRenderTarget(target);renderer.render(POST.sc,POST.cam)}
+function renderFrame(withVm){
+  const use=POST.ok&&(settings.qual==='ultra'||(settings.qual==='high'&&!IS_TOUCH))&&postInit();
+  if(!use){renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,camera);if(withVm){renderer.clearDepth();renderer.render(vmScene,vmCam)}return}
+  renderer.setRenderTarget(POST.rt);renderer.clear();renderer.render(scene,camera);if(withVm){renderer.clearDepth();renderer.render(vmScene,vmCam)}
+  let src=POST.rt.texture;POST.m.bright.uniforms.t.value=src;postPass(POST.m.bright,POST.lv[0][0]);
+  for(let i=0;i<4;i++){const[A,B]=POST.lv[i];if(i>0){POST.m.blur.uniforms.t.value=POST.lv[i-1][0].texture;POST.m.blur.uniforms.d.value.set(0,0);postPass(POST.m.blur,A)}
+    POST.m.blur.uniforms.t.value=A.texture;POST.m.blur.uniforms.d.value.set(1/A.width,0);postPass(POST.m.blur,B);
+    POST.m.blur.uniforms.t.value=B.texture;POST.m.blur.uniforms.d.value.set(0,1/A.height);postPass(POST.m.blur,A)}
+  const U=POST.m.comp.uniforms;U.t.value=POST.rt.texture;U.b0.value=POST.lv[0][0].texture;U.b1.value=POST.lv[1][0].texture;U.b2.value=POST.lv[2][0].texture;U.b3.value=POST.lv[3][0].texture;U.ex.value=renderer.toneMappingExposure;U.tm.value=(time*60)%1000;
+  postPass(POST.m.comp,null);
+  if(!POST.checked){POST.checked=true;try{for(const k in POST.m){const p=renderer.properties.get(POST.m[k]).currentProgram;if(p&&p.diagnostics&&p.diagnostics.runnable===false){POST.ok=false;console.warn('post disabled')}}}catch(e){}}}
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);postResize();camera.aspect=vmCam.aspect=pvCam.aspect=w/h;camera.updateProjectionMatrix();vmCam.updateProjectionMatrix();pvCam.updateProjectionMatrix()}
+function applyQuality(){const low=settings.qual==='low';POST.checked=false;renderer.setPixelRatio(low?1:Math.min(window.devicePixelRatio||1,IS_TOUCH?1.25:1.75));if(typeof postResize==='function')postResize();sun.castShadow=!low;dust.visible=!low;
   for(const g of glows)g.visible=!low;for(const m of shafts)m.visible=!low;for(const m of wets)m.visible=!low;aoGroup.visible=true;for(const l of lampSpots)l.intensity=low?1.6:2.6;
   const sm=IS_TOUCH?1536:4096;if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}resize()}
 addEventListener('resize',resize);

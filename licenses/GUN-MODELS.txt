@@ -13,3 +13,5 @@ Textured models (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/), reduc
 Low-poly models (CC0 1.0, public domain), used for VSR, M870 and the "low-poly" setting:
 - "Flat Guns West" and "Flat Guns East", OpenGameArt (https://opengameart.org/content/cc0-flat-guns-west, https://opengameart.org/content/cc0-flat-guns-east), via the GitHub repository petroulacl/fps-asset-kit.
 Gun and kill sounds in src/a4_sfx.js were made with ElevenLabs sound effects.
+
+Surface textures in src/a5_pbr.js (Concrete047A, Concrete034, Wood095) are from ambientCG (CC0 1.0), via the GitHub repository petroulacl/fps-asset-kit.

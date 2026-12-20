@@ -1,3 +1,8 @@
+/* ---------------- real CC0 surface textures (ambientCG via fps-asset-kit) ---------------- */
+(function(){if(typeof PBRTEX==='undefined')return;const mk=(uri,rep,srgb)=>{const t=new THREE.Texture();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(rep);t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true};im.src=uri;return t};
+  const R={floor:2,conc:1.4,pallet:1};
+  for(const k in R){const m=MAT[k],T=PBRTEX[k];if(!m||!T)continue;const rep=(m.map&&m.map.repeat?m.map.repeat.clone():new THREE.Vector2(1,1)).multiplyScalar(R[k]);
+    m.map=mk(T.c,rep,true);m.normalMap=mk(T.n,rep,false);m.normalScale.set(1,1);m.roughnessMap=mk(T.r,rep,false);m.roughness=1;m.color.set(k==='pallet'?0xb08a60:0xffffff);m.needsUpdate=true}})();
 /* ---------------- gun building helpers ---------------- */
 // bevelled box: every gun part gets rounded edges that catch the light (cached by size)
 const RBC=new Map();
@@ -282,6 +287,26 @@ function addOptic(P,type,m){
     const d=new THREE.Mesh(new THREE.SphereGeometry(.00075,8,6),m.dot);d.position.set(0,y+.038,z-.044);R.add(d);const g=glowSprite(0xff3020,.004);g.position.copy(d.position);R.add(g);
     return{sightY:y+.038,eyeZ:z+.055+.13};
   }
+  if(type==='reflex'){// open reflex sight: low base on a Picatinny clamp, D-shaped hood with tinted glass, rotary reticle dial
+    const cfg=P.cfg||{};
+    B(.024,.008,.1,m.metal,0,y+.004,z,R,0,0,0,.0015);for(const sd of[-1,1])B(.004,.011,.1,m.metal,sd*.0145,y+.0005,z,R,0,0,0,.001);
+    for(const dz of[-.028,.028]){screw(R,m,.0168,y+.001,z+dz,.0032);B(.0005,.0028,.0028,m.blk,.0177,y+.001,z+dz,R)}
+    B(.031,.015,.1,m.metal,0,y+.0155,z,R,0,0,0,.002);
+    PF([[z+.05,y+.022],[z+.05,y+.034],[z+.034,y+.0365],[z+.012,y+.031],[z+.007,y+.022]],.029,m.metal,R,0,.0018);
+    B(.012,.003,.03,m.blk,0,y+.0365,z+.03,R,.12,0,0,.0006);
+    const hs=new THREE.Shape(),W=.02,Hb=y+.021,Ht=y+.058,rr=.012;hs.moveTo(-W,Hb);hs.lineTo(W,Hb);hs.lineTo(W,Ht-rr);hs.quadraticCurveTo(W,Ht,W-rr,Ht);hs.lineTo(-W+rr,Ht);hs.quadraticCurveTo(-W,Ht,-W,Ht-rr);hs.closePath();
+    const hw=.0158,hb=y+.025,ht=y+.0545,hr=.009,hole=new THREE.Path();hole.moveTo(-hw,hb);hole.lineTo(hw,hb);hole.lineTo(hw,ht-hr);hole.quadraticCurveTo(hw,ht,hw-hr,ht);hole.lineTo(-hw+hr,ht);hole.quadraticCurveTo(-hw,ht,-hw,ht-hr);hole.closePath();hs.holes.push(hole);
+    const hg=new THREE.ExtrudeGeometry(hs,{depth:.006,bevelEnabled:true,bevelThickness:.0012,bevelSize:.001,bevelSegments:2,curveSegments:8});const hood=new THREE.Mesh(hg,m.metal);hood.position.z=z-.049;R.add(hood);
+    const gs=new THREE.Shape();gs.moveTo(-hw,hb);gs.lineTo(hw,hb);gs.lineTo(hw,ht-hr);gs.quadraticCurveTo(hw,ht,hw-hr,ht);gs.lineTo(-hw+hr,ht);gs.quadraticCurveTo(-hw,ht,-hw,ht-hr);gs.closePath();
+    const glass=new THREE.Mesh(new THREE.ShapeGeometry(gs,8),new THREE.MeshStandardMaterial({color:0x8fb8d8,metalness:.95,roughness:.04,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:1.6}));glass.position.z=z-.045;R.add(glass);
+    // rotary reticle / brightness dial with colour marks, and the side knob
+    Cy(.0095,.009,m.m2,-.006,y+.028,z-.022,R,20);for(let i=0;i<16;i++){const a=i/16*PI*2;B(.0015,.008,.0015,m.blk,-.006+Math.cos(a)*.0096,y+.028,z-.022+Math.sin(a)*.0096,R)}
+    B(.0016,.0016,.001,MAT.reticleR||(MAT.reticleR=new THREE.MeshBasicMaterial({color:0xc8301f})),-.0158,y+.026,z-.017,R);B(.0016,.0016,.001,MAT.reticleG||(MAT.reticleG=new THREE.MeshBasicMaterial({color:0x2fb34a})),-.0158,y+.026,z-.025,R);
+    Cx(.0065,.006,m.metal,.0175,y+.017,z+.022,R,16);B(.0006,.003,.003,m.blk,.0207,y+.017,z+.022,R);
+    // reticle drawn on the glass (seen only through the window)
+    const ret=new THREE.Mesh(new THREE.PlaneGeometry(.03,.03),new THREE.MeshBasicMaterial({map:reticleTex(cfg.reticle||'dot',cfg.rcol||'red'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));ret.position.set(0,y+.039,z-.044);R.add(ret);
+    return{sightY:y+.039,eyeZ:z+.06+.13};
+  }
   if(type==='holo'){
     B(.03,.012,.09,m.metal,0,y+.006,z,R);B(.03,.022,.03,m.metal,0,y+.02,z+.03,R);
     for(const s of[-1,1])B(.004,.036,.07,m.metal,s*.0165,y+.03,z-.005,R);
@@ -423,34 +448,43 @@ function buildReal(id,cfg,m){const D=REALDATA[id],S=REAL_SPEC[id],T=D.pts;const 
     B(.016,.008,.018,m.metal,0,.077,-.39,R);B(.0026,.016,.0026,m.metal,0,.088,-.39,R);for(const sd of[-1,1])B(.003,.02,.01,m.metal,sd*.007,.086,-.39,R)}
   P.real=true;return P}
 
+const RETC={};
+function reticleTex(kind,col){const k=kind+'|'+col;if(RETC[k])return RETC[k];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const cc=col==='green'?'#5cff7a':'#ff3a2e';x.strokeStyle=cc;x.fillStyle=cc;x.shadowColor=cc;x.shadowBlur=10;x.lineWidth=5;x.lineCap='round';const C=128;
+  const dot=r=>{x.beginPath();x.arc(C,C,r,0,PI*2);x.fill()};const ring=r=>{x.beginPath();x.arc(C,C,r,0,PI*2);x.stroke()};const ln=(a,b,c2,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c2,d);x.stroke()};
+  if(kind==='dot')dot(5);
+  if(kind==='cross'){dot(4);for(const[s1,s2]of[[1,0],[-1,0],[0,1],[0,-1]])ln(C+s1*16,C+s2*16,C+s1*44,C+s2*44)}
+  if(kind==='circle'){dot(4);ring(38)}
+  if(kind==='circlecross'){dot(4);ring(32);for(const[s1,s2]of[[1,0],[-1,0],[0,1],[0,-1]])ln(C+s1*22,C+s2*22,C+s1*50,C+s2*50)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return RETC[k]=t}
 /* ---------------- gun definitions ---------------- */
-const OPT_LABEL={optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
-const OPT_NAMES={optic:{none:'ศูนย์เหล็ก',reddot:'เรดดอท',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
+const OPT_LABEL={reticle:'เป้าเรดดอท',rcol:'สีเป้า',optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
+const OPT_NAMES={reticle:{dot:'จุด',cross:'กากบาท',circle:'วงกลม',circlecross:'วงกลม+กากบาท'},rcol:{red:'แดง',green:'เขียว'},optic:{none:'ศูนย์เหล็ก',reflex:'เรดดอทเปิด (รีเฟล็กซ์)',reddot:'เรดดอทท่อ',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
 const GUNS={
  m4:{name:'M4 Carbine',short:'M4',cls:'ปืนไรเฟิล',build:buildM4,auto:true,rate:.085,mag:30,magExt:60,reserve:210,dmg:34,speed:78,spread:.022,adsSpread:.003,pellets:1,
   hip:new V3(.11,-.1,-.3),hipR:E(0,.035,0),sprint:new V3(.04,-.14,-.2),sprintR:E(-.38,.78,.28),adsFov:58,swayK:90,swayD:11,mass:1,
   recoil:{z:.028,y:.004,rx:.032,ry:.01,rz:.02,cam:.0065,climb:.0032},rh:{p:new V3(0,-.058,.05),r:E(-.36,0,0),e:new V3(.17,-.24,.33),s:new V3(.22,-.36,.46)},lhE:new V3(-.2,-.24,-.06),lhS:new V3(-.34,-.4,.36),
-  snd:{f:2400,low:700,pitch:1},opts:{optic:['none','reddot','holo','scope'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo']},
-  def:{optic:'reddot',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'black'}},
+  snd:{f:2400,low:700,pitch:1},opts:{optic:['none','reflex','reddot','holo','scope'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo']},
+  def:{optic:'reflex',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'black',reticle:'dot',rcol:'red'}},
  ak:{name:'AK-74 Style Rifle',short:'AK',cls:'ปืนไรเฟิล',build:buildAK,auto:true,rate:.1,mag:30,magExt:45,reserve:180,dmg:38,speed:80,spread:.025,adsSpread:.004,pellets:1,
   hip:new V3(.11,-.098,-.3),hipR:E(0,.035,0),sprint:new V3(.04,-.14,-.2),sprintR:E(-.38,.78,.28),adsFov:60,swayK:80,swayD:10,mass:1.1,
   recoil:{z:.032,y:.006,rx:.042,ry:.014,rz:.024,cam:.008,climb:.0043},rh:{p:new V3(0,-.05,.058),r:E(-.3,0,0),e:new V3(.17,-.24,.34),s:new V3(.22,-.36,.47)},lhE:new V3(-.2,-.25,-.08),lhS:new V3(-.34,-.4,.34),
-  snd:{f:1900,low:550,pitch:.85},opts:{optic:['none','reddot','holo','scope'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['wood','black','fde','od','gray','camo']},
+  snd:{f:1900,low:550,pitch:.85},opts:{optic:['none','reflex','reddot','holo','scope'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['wood','black','fde','od','gray','camo']},
   def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'wood'}},
  mp5:{name:'MP5 Style SMG',short:'MP5',cls:'ปืนกลมือ',build:buildMP5,auto:true,rate:.068,mag:30,magExt:50,reserve:240,dmg:26,speed:70,spread:.02,adsSpread:.005,pellets:1,
   hip:new V3(.1,-.1,-.29),hipR:E(0,.04,0),sprint:new V3(.04,-.15,-.2),sprintR:E(-.45,.7,.3),adsFov:62,swayK:120,swayD:12,mass:.8,
   recoil:{z:.02,y:.003,rx:.02,ry:.008,rz:.014,cam:.0042,climb:.0022},rh:{p:new V3(0,-.055,.058),r:E(-.25,0,0),e:new V3(.16,-.24,.32),s:new V3(.22,-.36,.45)},lhE:new V3(-.19,-.25,-.04),lhS:new V3(-.33,-.4,.36),
-  snd:{f:2800,low:800,pitch:1.15},opts:{optic:['none','reddot','holo'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo']},
+  snd:{f:2800,low:800,pitch:1.15},opts:{optic:['none','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo']},
   def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'black'}},
  vsr:{name:'VSR Style Sniper',short:'VSR',cls:'ปืนสไนเปอร์',build:buildVSR,auto:false,rate:.1,mag:10,magExt:20,reserve:60,dmg:100,speed:115,spread:.06,adsSpread:.0004,pellets:1,
   hip:new V3(.11,-.1,-.32),hipR:E(0,.035,0),sprint:new V3(.04,-.15,-.22),sprintR:E(-.4,.8,.25),adsFov:55,swayK:70,swayD:10,mass:1.3,
   recoil:{z:.05,y:.01,rx:.07,ry:.02,rz:.03,cam:.022,climb:.006},rh:{p:new V3(0,-.044,.08),r:E(-.5,0,0),e:new V3(.17,-.25,.36),s:new V3(.22,-.37,.49)},lhE:new V3(-.2,-.28,-.06),lhS:new V3(-.34,-.42,.36),
-  snd:{f:1500,low:400,pitch:.7,spring:true},opts:{optic:['scope','reddot','holo'],muzzle:['tip','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan','camo','wood']},
+  snd:{f:1500,low:400,pitch:.7,spring:true},opts:{optic:['scope','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan','camo','wood']},
   def:{optic:'scope',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'od'}},
  m870:{name:'M870 Style Shotgun',short:'M870',cls:'ปืนลูกซอง',build:buildM870,auto:false,rate:.1,mag:6,magExt:6,reserve:36,dmg:40,speed:62,spread:.05,adsSpread:.035,pellets:3,
   hip:new V3(.11,-.105,-.3),hipR:E(0,.035,0),sprint:new V3(.04,-.15,-.2),sprintR:E(-.4,.75,.28),adsFov:62,swayK:85,swayD:10,mass:1.2,
   recoil:{z:.05,y:.012,rx:.075,ry:.02,rz:.03,cam:.018,climb:.005},rh:{p:new V3(0,-.055,.074),r:E(-.3,0,0),e:new V3(.17,-.24,.35),s:new V3(.22,-.36,.48)},lhE:new V3(-.2,-.26,-.06),lhS:new V3(-.34,-.4,.36),
-  snd:{f:1300,low:350,pitch:.8},opts:{optic:['none','reddot','holo'],muzzle:['tip','breach'],side:['none','laser','light'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo','wood']},
+  snd:{f:1300,low:350,pitch:.8},opts:{optic:['none','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','breach'],side:['none','laser','light'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo','wood']},
   def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'tac',skin:'black'}},
  g17:{name:'G17 Style Pistol',short:'G17',cls:'ปืนพก',build:buildG17,auto:false,rate:.1,mag:17,magExt:33,reserve:85,dmg:34,speed:72,spread:.018,adsSpread:.004,pellets:1,
   hip:new V3(.085,-.1,-.36),hipR:E(.02,.05,0),sprint:new V3(.03,-.19,-.26),sprintR:E(-.75,.35,.15),adsFov:62,swayK:150,swayD:13,mass:.6,
@@ -462,6 +496,7 @@ const PRIMARIES=['m4','ak','mp5','vsr','m870'];
 const STATS={m4:[34,82,62,70,40],ak:[38,70,48,60,40],mp5:[26,95,80,85,45],vsr:[100,12,25,35,15],m870:[80,18,30,55,8],g17:[34,40,70,95,25]};
 const STAT_NAMES=['พลังยิง','อัตรายิง','คุมแรงถีบ','ความคล่อง','กระสุน'];
 let loadout={primary:'m4',guns:{}};try{const L=JSON.parse(localStorage.getItem('bbw-loadout')||'null');if(L&&GUNS[L.primary])loadout=L}catch(e){}
+if(!loadout.rfx){loadout.rfx=1;if(loadout.guns.m4&&loadout.guns.m4.optic==='reddot')loadout.guns.m4.optic='reflex'}
 for(const id in GUNS){loadout.guns[id]=Object.assign({},GUNS[id].def,loadout.guns[id]||{});for(const k in GUNS[id].opts){if(!GUNS[id].opts[k].includes(loadout.guns[id][k]))loadout.guns[id][k]=GUNS[id].opts[k][0]}}
 function saveLoadout(){try{localStorage.setItem('bbw-loadout',JSON.stringify(loadout))}catch(e){}}
 
@@ -469,7 +504,7 @@ function saveLoadout(){try{localStorage.setItem('bbw-loadout',JSON.stringify(loa
 function buildWeapon(id){
   const d=GUNS[id],cfg=loadout.guns[id],m=skinMats(cfg.skin);
   const gm=typeof settings==='undefined'?'real':settings.gunModel;const P=gm==='code'?d.build(cfg,m):(gm!=='glb'&&typeof REALDATA!=='undefined'&&REALDATA[id])?buildReal(id,cfg,m):(typeof GLBDATA!=='undefined'&&GLBDATA[id])?buildGLB(id,cfg,m):d.build(cfg,m);
-  const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
+  P.cfg=cfg;const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);
   P.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false}});
