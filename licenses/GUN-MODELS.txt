@@ -1,7 +1,10 @@
 Gun models
 ==========
 Textured models (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/), reduced in size and repositioned for this game:
-- M4 slot: "M16 Assault Rifle" by Mateusz Woliński (sketchfab.com/jeandiz), https://sketchfab.com/3d-models/m16-assault-rifle-339d0f7b21024387853dd926a5d51b50
+- M4 slot: receiver, stock, magazine and moving parts from "M4A1 Assault Rifle", 3dmodelscc0.com (CC0 1.0),
+  https://www.3dmodelscc0.com/model/m4a1-assault-rifle via https://opengameart.org/content/m4a1-assault-rifle,
+  taken from the GitHub repository plyght/cqbbrowser; the rail handguard, barrel and flip-up sights are built in code.
+  Pistol grip from "M16 Assault Rifle" by Mateusz Woliński (sketchfab.com/jeandiz), https://sketchfab.com/3d-models/m16-assault-rifle-339d0f7b21024387853dd926a5d51b50
   Copy taken from the GitHub repository jasperpell/tac-force (src/assets/3d-models/assault_rifle, with its license.txt).
 - AK slot: "FPS AK-74m animations" by Cransh, https://skfb.ly/oBq6Q
 - MP5 slot: "Animated MP5" by JUST, https://skfb.ly/oKYRx

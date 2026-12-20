@@ -389,17 +389,17 @@ function buildGLB(id,cfg,m){const D=GLBDATA[id],S=GLB_SPEC[id];
 
 /* ---------------- textured CC BY gun models (see credits in help) ---------------- */
 const REALTEX={};
-function realTex(id){if(REALTEX[id])return REALTEX[id];const D=REALDATA[id].tex;const mk=(uri,srgb)=>{const t=new THREE.Texture();const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true};im.src=uri;t.flipY=false;if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
+function realTex(id,mi){const k=id+'|'+mi;if(REALTEX[k])return REALTEX[k];const D=REALDATA[id].tex[mi];const mk=(uri,srgb)=>{if(!uri)return null;const t=new THREE.Texture();const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true};im.src=uri;t.flipY=false;if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
   const a=mk(D.a,true),n=mk(D.n,false),mr=mk(D.mr,false);
-  const mat=new THREE.MeshStandardMaterial({map:a,normalMap:n,roughnessMap:mr,metalnessMap:mr,roughness:1,metalness:1,envMapIntensity:1.15});
-  return REALTEX[id]=mat}
-function realGeo(id,role){const k='R|'+id+'|'+role;let g=GLBC.get(k);if(g)return g;const D=REALDATA[id],E=D.parts[role];
+  const mat=new THREE.MeshStandardMaterial({map:a,normalMap:n,roughnessMap:mr,metalnessMap:mr,roughness:mr?1:.55,metalness:mr?1:.3,envMapIntensity:1.15});
+  return REALTEX[k]=mat}
+function realGeo(id,role,gi){const k='R|'+id+'|'+role+'|'+gi;let g=GLBC.get(k);if(g)return g;const D=REALDATA[id],E=D.parts[role].g[gi];
   const q=b64(E.q,Int16Array),n=b64(E.n,Int8Array),uv=b64(E.uv,Uint16Array),ix=b64(E.i,E.big?Uint32Array:Uint16Array);
   const pos=new Float32Array(q.length),nr=new Float32Array(n.length),u=new Float32Array(uv.length);
   for(let i=0;i<q.length;i++){const c=i%3;pos[i]=D.mn[c]+(q[i]+32768)/65535*D.ext[c];nr[i]=n[i]/127}for(let i=0;i<uv.length;i++)u[i]=uv[i]/65535;
   g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nr,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));
   g.computeBoundingBox();g.userData.cached=true;GLBC.set(k,g);return g}
-function realPart(id,role,par,off){const D=REALDATA[id];if(!D.parts[role])return null;const me=new THREE.Mesh(realGeo(id,role),realTex(id));me.position.set(-off.x,-off.y,-off.z);me.castShadow=false;par.add(me);return me}
+function realPart(id,role,par,off){const D=REALDATA[id];if(!D.parts[role])return null;D.parts[role].g.forEach((E,gi)=>{const me=new THREE.Mesh(realGeo(id,role,gi),realTex(id,E.m));me.position.set(-off.x,-off.y,-off.z);par.add(me)});return true}
 const REAL_SPEC={m4:{kind:'mag',charge:'ar'},ak:{kind:'mag',charge:'ak'},mp5:{kind:'mag',charge:'hk'},g17:{kind:'pistol',charge:'slide'}};
 function buildReal(id,cfg,m){const D=REALDATA[id],S=REAL_SPEC[id],T=D.pts;const R=new THREE.Group(),P={root:R,kind:S.kind,charge:S.charge};const Z=new V3();
   realPart(id,'body',R,Z);const bx=r=>{const p=D.parts[r];return p?new THREE.Box3(new V3(...p.bmin),new V3(...p.bmax)):null};
@@ -414,6 +414,13 @@ function buildReal(id,cfg,m){const D=REALDATA[id],S=REAL_SPEC[id],T=D.pts;const 
   else{P.railTop=T.rail[1];P.opticZ=T.rail[2];P.ironY=T.iron[1];P.ironEyeZ=T.iron[2];P.under=new V3(...T.under);P.side=new V3(T.side[0]-.0,T.side[1],T.side[2]);
     P.H=new V3(0,T.under[1]+.024,T.under[2]);P.HR=E(PI/2,.75,0);P.Hs=1.12;
     const rail=new THREE.Group();R.add(rail);P.ironDown=rail}
+  if(id==='m4'){// free-float M-LOK rail, carbine barrel, buffer tube, flip-up sights (built in code around the CC0 receiver)
+    const y=.042;CSZ(octPts(.044,.046,.012),.3,m.metal,R,y,-.265,.003);rail(R,m.metal,.062,-.265,.3);
+    for(let i=0;i<6;i++){const z=-.15-i*.045;for(const sd of[-1,1]){B(.0016,.009,.03,m.blk,sd*.0216,y,z,R);const d=B(.0016,.007,.03,m.blk,sd*.0172,y+.017,z,R);d.rotation.z=sd*PI/4;const d2=B(.0016,.007,.03,m.blk,sd*.0172,y-.017,z,R);d2.rotation.z=-sd*PI/4}B(.008,.0016,.03,m.blk,0,y-.0228,z,R)}
+    Cz(.0236,.0236,.01,m.m2,0,y,-.12,R,20);for(const sd of[-1,1])screw(R,m,sd*.0221,y,-.4,.0022);B(.02,.008,.02,m.m2,0,y-.027,-.39,R);
+    Cz(.0088,.0082,.06,m.m2,0,y,-.443,R,16);Cz(.0145,.0145,.2,m.m2,0,.04,.2,R,16);
+    B(.018,.008,.022,m.metal,0,.077,.086,R);for(const sd of[-1,1])B(.004,.014,.01,m.metal,sd*.006,.086,.086,R);const ap=new THREE.Mesh(new THREE.TorusGeometry(.0035,.0012,6,14),m.metal);ap.position.set(0,.088,.088);R.add(ap);
+    B(.016,.008,.018,m.metal,0,.077,-.39,R);B(.0026,.016,.0026,m.metal,0,.088,-.39,R);for(const sd of[-1,1])B(.003,.02,.01,m.metal,sd*.007,.086,-.39,R)}
   P.real=true;return P}
 
 /* ---------------- gun definitions ---------------- */
