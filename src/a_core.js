@@ -262,5 +262,9 @@ const SFX={
   whiz(p){nz(.12,'bandpass',5200,4,.22,p,1800)},
   hurt(){tn(140,60,.12,'sine',.35);nz(.08,'bandpass',900,1,.25)},
   swap(){nz(.12,'bandpass',800,1,.12,0,1600)},
+  pickup(){tn(660,990,.07,'triangle',.14);tn(990,1320,.08,'triangle',.12,0,.07)},
+  defused(){[523,659,784,1047].forEach((f,i)=>tn(f,f,.12,'triangle',.14,0,i*.08));nz(.3,'highpass',3000,.6,.06,0,9000,.3)},
+  rankUp(){[392,523,659,784,1047].forEach((f,i)=>tn(f,f*1.003,.18,'square',.06,0,i*.09));tn(1047,1047,.6,'triangle',.12,0,.45)},
+  roundEnd(s){for(let i=0;i<s;i++)tn(880+i*220,880+i*220,.12,'triangle',.13,0,.15+i*.16)},
 };
 

@@ -76,8 +76,8 @@ let dmgT=0;function dmgDir(from){const a=Math.atan2(from.x-P.pos.x,from.z-P.pos.
 /* ---------------- player helpers ---------------- */
 const G_BB=3.2;
 function eyeH(){return lerp(1.62,1.08,P.crouch)}
-function hurtPlayer(d,from){if(!P.alive)return;P.health=Math.max(0,P.health-d);P.lastHurt=time;shake=Math.min(1,shake+.5);SFX.hurt();dmgDir(from);camKick.v.x+=rand(-.4,.4);camKick.v.z+=rand(-.8,.8);updHud();if(P.health<=0)playerDie()}
-function playerDie(){P.alive=false;state='dead';if(score>best){best=score;try{localStorage.setItem('bbw-best',best)}catch(e){}}if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{$('otext').textContent='คะแนน '+score+' · ถึงรอบ '+round+' · สถิติสูงสุด '+best;$('over').hidden=false},900)}
+function hurtPlayer(d,from){if(!P.alive)return;MIS.dmg+=d;P.health=Math.max(0,P.health-d);P.lastHurt=time;shake=Math.min(1,shake+.5);SFX.hurt();dmgDir(from);camKick.v.x+=rand(-.4,.4);camKick.v.z+=rand(-.8,.8);updHud();if(P.health<=0)playerDie()}
+function playerDie(){P.alive=false;state='dead';if(score>best){best=score;try{localStorage.setItem('bbw-best',best)}catch(e){}}if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{$('otext').textContent='คะแนน '+score+' · ถึงรอบ '+round+' · สถิติสูงสุด '+best+' · ได้ '+gameXP+' XP · ยศ'+RANK_NAMES[rankOf(PROG.xp)];$('over').hidden=false},900)}
 
 const aimDir=new V3(),camFwd=new V3();
 function fire(){
@@ -135,7 +135,7 @@ canvas.addEventListener('mousedown',e=>{if(IS_TOUCH)return;if(state==='play'&&!d
 addEventListener('mouseup',e=>{if(e.button===0)input.fire=false;if(e.button===2)input.ads=false});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
-  if(e.code==='KeyR')reload();if(e.code==='Digit1')switchTo(0);if(e.code==='Digit2')switchTo(1);if(e.code==='KeyX')switchTo(1-wi);if(e.code==='KeyF')inspect();
+  if(e.code==='KeyR')reload();if(e.code==='Digit1')switchTo(0);if(e.code==='Digit2')switchTo(1);if(e.code==='KeyX')switchTo(1-wi);if(e.code==='KeyF'&&!nearBomb())inspect();if(e.code==='KeyG')throwNade();
   if(e.code==='KeyC'||e.code==='ControlLeft')input.crouchToggle=!input.crouchToggle;if(e.code==='Space'){input.jump=true;e.preventDefault()}
   if(e.code==='Escape'||e.code==='KeyP'){if(lockFailed)pause()}});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -153,6 +153,7 @@ tbtn('bReload',()=>reload());
 tbtn('bCrouch',(e,el)=>{input.crouchToggle=!input.crouchToggle;el.classList.toggle('on',input.crouchToggle)});
 tbtn('bSwap',()=>switchTo(1-wi));
 function setLeanTouch(v){leanTouch=leanTouch===v?0:v;$('bLeanL').classList.toggle('on',leanTouch<0);$('bLeanR').classList.toggle('on',leanTouch>0)}
+tbtn('bNade',()=>throwNade());tbtn('bUse',()=>{useHeld=true},()=>{useHeld=false});
 tbtn('bLeanL',()=>setLeanTouch(-1));tbtn('bLeanR',()=>setLeanTouch(1));
 tbtn('bPause',()=>pause());
 tbtn('bSet',()=>{pause();openSettings('pause')});
@@ -169,7 +170,7 @@ let layout={};try{layout=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(
 const settings={gyro:false,gyroSens:1.2,invY:false,look:1,adsLook:.8,assist:true,vol:.8,qual:'high',gunModel:'real'};try{Object.assign(settings,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}if(settings.gunModel==='glb'&&!settings.gmV2){settings.gunModel='real'}settings.gmV2=1;
 const saveL=()=>{try{localStorage.setItem(LKEY,JSON.stringify(layout))}catch(e){}};
 const saveS=()=>{try{localStorage.setItem(SKEY,JSON.stringify(settings))}catch(e){}};
-const EDIT_IDS=['joy','bFire','bAim','bJump','bReload','bCrouch','bSwap','bLeanL','bLeanR'];
+const EDIT_IDS=['joy','bFire','bAim','bJump','bReload','bCrouch','bSwap','bLeanL','bLeanR','bNade'];
 function joyHome(){const L=layout.joy;return{x:(L?L.x:.15)*innerWidth,y:(L?L.y:.68)*innerHeight,s:L?L.s:1}}
 function placeJoyHome(){if(joyId!==null)return;const h=joyHome();joy.style.left=h.x+'px';joy.style.top=h.y+'px';joy.style.transform='scale('+h.s+')';knob.style.transform=''}
 function applyOne(id){if(id==='joy'){placeJoyHome();return}const el=$(id),L=layout[id];
@@ -232,12 +233,12 @@ if(IS_TOUCH){applyLayout();setTimeout(applyLayout,300)}
 /* ---------------- game flow ---------------- */
 function resetGame(){score=0;round=1;P.pos.set(0,0,14.5);P.vel.set(0,0,0);P.yaw=0;P.pitch=0;P.health=100;P.alive=true;P.crouch=0;P.punch=0;input.crouchToggle=false;input.adsToggle=false;
   wi=0;equipLoadout(false);equipP.x.set(0,-.35,.05);equipR.x.set(-1.1,.2,0);
-  for(const b of bbs){b.on=false;b.m.visible=b.tr.visible=false}spawnRound();updAmmo();updHud()}
+  for(const b of bbs){b.on=false;b.m.visible=b.tr.visible=false}resetModes(true);spawnRound();updAmmo();updHud()}
 function setVol(){if(master)master.gain.value=settings.vol*.9}
 function begin(){initAudio();setVol();if(IS_TOUCH&&settings.gyro&&!gyroOn)enableGyro();if(AC&&AC.state==='suspended')AC.resume();for(const o of['start','over','pause','help'])$(o).hidden=true;if(state!=='paused')resetGame();state='play';lock();if(IS_TOUCH){$('bAim').classList.remove('on');$('bCrouch').classList.remove('on');leanTouch=0;$('bLeanL').classList.remove('on');$('bLeanR').classList.remove('on')}}
 function pause(){if(state!=='play')return;state='paused';input.fire=false;$('pscore').textContent=score;$('pround').textContent=round;$('pause').hidden=false}
-function toMenu(){for(const o of['over','pause','help','settings'])$(o).hidden=true;for(const b of bots)scene.remove(b.g);bots=[];for(const b of bbs){b.on=false;b.m.visible=b.tr.visible=false}P.pos.set(0,0,14.5);P.alive=true;P.health=100;wi=0;state='menu';equipLoadout(false);menuInfo();$('start').hidden=false}
-function menuInfo(){$('mGun').textContent=GUNS[loadout.primary].short;$('mBest').textContent=best}
+function toMenu(){for(const o of['over','pause','help','settings'])$(o).hidden=true;for(const b of bots)scene.remove(b.g);bots=[];resetModes(true);for(const b of bbs){b.on=false;b.m.visible=b.tr.visible=false}P.pos.set(0,0,14.5);P.alive=true;P.health=100;wi=0;state='menu';equipLoadout(false);menuInfo();$('start').hidden=false}
+function menuInfo(){$('mGun').textContent=GUNS[loadout.primary].short;$('mBest').textContent=best;menuRank()}
 $('go').addEventListener('click',begin);$('again').addEventListener('click',()=>{state='menu';begin()});
 $('resume').addEventListener('click',()=>{initAudio();$('pause').hidden=true;state='play';lock()});
 $('pQuit').addEventListener('click',toMenu);$('oQuit').addEventListener('click',toMenu);
@@ -263,16 +264,16 @@ function gunStats(id){const c=loadout.guns[id],b=STATS[id].slice();const v=b.sli
   if(c.mag==='ext'){v[4]=Math.min(100,v[4]*1.5);v[3]-=6}if(c.optic==='scope'&&id!=='vsr')v[3]-=8;if(c.side==='laser')v[3]+=3;return{b,v}}
 function chip(label,on,fn,cls){const b=document.createElement('button');b.className='chip'+(on?' on':'')+(cls?' '+cls:'');b.textContent=label;b.addEventListener('click',fn);return b}
 function renderArmory(){
-  const g=$('aGuns');g.innerHTML='';for(const id of[...PRIMARIES,'g17'])g.append(chip(GUNS[id].short,id===pvId,()=>{pvId=id;rebuildPreview();renderArmory()},id===loadout.primary?'eq':''));
+  const g=$('aGuns');g.innerHTML='';for(const id of[...PRIMARIES,'g17'])g.append(chip(GUNS[id].short+(gunUnlocked(id)?'':' 🔒'),id===pvId,()=>{pvId=id;rebuildPreview();renderArmory()},id===loadout.primary?'eq':''));
   const d=GUNS[pvId];$('aName').textContent=d.name;$('aCls').textContent=d.cls+(pvId==='g17'?' · ติดตัวเป็นปืนรองเสมอ':pvId===loadout.primary?' · ปืนหลักที่ใช้อยู่':'');
   const st=$('aStats');st.innerHTML='';const{b,v}=gunStats(pvId);STAT_NAMES.forEach((n,i)=>st.append(statRow(n,b[i],v[i])));
-  const eq=$('aEquip');eq.hidden=pvId==='g17';eq.disabled=pvId===loadout.primary;eq.textContent=pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
+  const eq=$('aEquip');const lk=!gunUnlocked(pvId);eq.hidden=pvId==='g17';eq.disabled=pvId===loadout.primary||lk;eq.textContent=lk?'ปลดล็อกที่ยศ'+RANK_NAMES[UNLOCK[pvId]]:pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
   const sl=$('aSlots');sl.innerHTML='';
   for(const k in d.opts){const box=document.createElement('div');box.className='slot';const lb=document.createElement('span');lb.textContent=OPT_LABEL[k];const cs=document.createElement('div');cs.className='chips';
     for(const val of d.opts[k]){const name=k==='skin'?SKINS[val].n:OPT_NAMES[k][val];cs.append(chip(name,loadout.guns[pvId][k]===val,()=>{loadout.guns[pvId][k]=val;saveLoadout();rebuildPreview();renderArmory()}))}
     box.append(lb,cs);sl.append(box)}
 }
-$('aEquip').addEventListener('click',()=>{if(pvId==='g17')return;loadout.primary=pvId;saveLoadout();renderArmory()});
+$('aEquip').addEventListener('click',()=>{if(pvId==='g17'||!gunUnlocked(pvId))return;loadout.primary=pvId;saveLoadout();renderArmory()});
 canvas.addEventListener('pointerdown',e=>{if(state==='armory'){pvDrag=e.clientX;pvSpin=0}});
 addEventListener('pointermove',e=>{if(state==='armory'&&pvDrag!==null){pvRot+=(e.clientX-pvDrag)*.01;pvDrag=e.clientX}});
 addEventListener('pointerup',()=>{pvDrag=null});
@@ -444,7 +445,7 @@ function updateBBs(dt){
           if(!b.whiz&&!hitP){_d.set(P.pos.x,P.pos.y+eyeH(),P.pos.z);if(_d.distanceTo(b.p)<1.6){b.whiz=true;const rel=Math.atan2(b.p.x-P.pos.x,b.p.z-P.pos.z);SFX.whiz(-Math.sin(rel-P.yaw)*.8)}}}
       }
       if(t<=l){b.p.addScaledVector(_a,t);
-        if(hitBot){const kill=hitBot.damage(head?100:b.dmg,head);if(kill){feed(head?'ยิงหัว! บอทออกจากเกม':'บอทโดนยิงออก');killBadge(head)}score+=kill?(head?150:100):10;hitMarker(kill);if(kill){SFX.kill(head,streak);updHud();checkRound()}else SFX.hit();burst(b.p,5,_a.clone().negate(),false);b.on=false;b.m.visible=b.tr.visible=false;updHud();break}
+        if(hitBot){const kill=hitBot.damage(head?100:b.dmg,head);if(kill){feed(head?'ยิงหัว! บอทออกจากเกม':'บอทโดนยิงออก');killBadge(head)}score+=kill?(head?150:100):10;hitMarker(kill);if(kill){SFX.kill(head,streak);onBotKill(hitBot,head,false)}else SFX.hit();burst(b.p,5,_a.clone().negate(),false);b.on=false;b.m.visible=b.tr.visible=false;updHud();break}
         if(hitP){hurtPlayer(6+Math.min(round,8)*.5,b.p);b.on=false;b.m.visible=b.tr.visible=false;break}
         // surface: bounce
         burst(b.p,b.dead?1:4,nrm,false);if(!b.dead){decal(b.p,nrm);dustPuff(b.p);const d=b.p.distanceTo(camera.position);if(d<25){const rel=Math.atan2(b.p.x-P.pos.x,b.p.z-P.pos.z);SFX.impact(-Math.sin(rel-P.yaw)*.6,d)}}
@@ -474,7 +475,7 @@ function updateHudFx(dt){
   hud.xh.style.opacity=adsT>.3||sprintT>.5||anim&&animKind!=='inspect'?0:.9;
   if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)hud.msg.style.opacity=0}
 }
-function checkRound(){if(bots.every(b=>!b.alive)&&roundTimer<=0){roundTimer=3;showMsg('เคลียร์รอบ '+round+'!','รอบต่อไปกำลังมา');score+=round*50;updHud()}}
+function checkRound(){if(roundTimer<=0&&state==='play'&&missionCleared()){roundTimer=3.5;score+=round*50;endRoundSummary();updHud()}}
 
 /* ---------------- loop ---------------- */
 let last=performance.now(),menuYaw=0;
@@ -484,7 +485,7 @@ function frame(now){
     if(input.fire||input.firePressed){fireCd-=0;}
     fireCd-=dt;if(fireCd<=0&&(W.auto?input.fire:input.firePressed))fire();input.firePressed=false;
     updatePlayer(dt);
-    for(const b of bots)b.update(dt);bots=bots.filter(b=>!b.gone);
+    for(const b of bots)b.update(dt);bots=bots.filter(b=>!b.gone);updateModes(dt);
     if(roundTimer>0){roundTimer-=dt;if(roundTimer<=0){round++;for(const w of WEAPONS){w.res=w.reserve}P.health=100;updAmmo();spawnRound()}}
     updateBBs(dt);
   }else if(state==='menu'){menuYaw+=dt*.05;P.yaw=Math.sin(menuYaw)*.6;P.pitch=-.05;mvx*=.9;mvy*=.9}
@@ -542,6 +543,6 @@ addEventListener('resize',resize);
 equipLoadout(false);applyQuality();updAmmo();updHud();menuInfo();
 $('load').remove();$('start').hidden=false;
 equipP.x.set(0,-.35,.05);equipR.x.set(-1.1,.2,0);
-if(window.__TEST__){window.__G__={frame,begin,fire,reload,switchTo,inspect,keys,input,P,get bots(){return bots},get W(){return W},vmRoot,vmCam,camera,get WEAPONS(){return WEAPONS},loadout,openArmory,closeArmory,toMenu,equipLoadout,rightHand,leftHand,rArm,lArm,get state(){return state},get anim(){return anim},bbs}}
+if(window.__TEST__){window.__G__={frame,begin,fire,reload,switchTo,inspect,keys,input,P,get bots(){return bots},get W(){return W},vmRoot,vmCam,camera,get WEAPONS(){return WEAPONS},loadout,openArmory,closeArmory,toMenu,equipLoadout,rightHand,leftHand,rArm,lArm,get state(){return state},get anim(){return anim},bbs,MIS,throwNade,explode,PICKS,NADES,get PROG(){return PROG},get round(){return round},get nades(){return nadeCount},keysObj:keys}}
 else requestAnimationFrame(frame);
 })();
