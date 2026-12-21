@@ -334,15 +334,15 @@ function addOptic(P,type,m){
     B(.024,.008,.1,m.metal,0,y+.004,z,R,0,0,0,.0015);for(const sd of[-1,1])B(.004,.011,.1,m.metal,sd*.0145,y+.0005,z,R,0,0,0,.001);
     for(const dz of[-.028,.028]){screw(R,m,.0168,y+.001,z+dz,.0032);B(.0005,.0028,.0028,m.blk,.0177,y+.001,z+dz,R)}
     B(.031,.015,.1,m.metal,0,y+.0155,z,R,0,0,0,.002);
-    PF([[z+.05,y+.022],[z+.05,y+.034],[z+.034,y+.0365],[z+.012,y+.031],[z+.007,y+.022]],.029,m.metal,R,0,.0018);
-    B(.012,.003,.03,m.blk,0,y+.0365,z+.03,R,.12,0,0,.0006);
+    PF([[z+.05,y+.022],[z+.05,y+.0265],[z+.034,y+.0275],[z+.012,y+.026],[z+.007,y+.022]],.029,m.metal,R,0,.0018);
+    B(.012,.0025,.03,m.blk,0,y+.0283,z+.03,R,.06,0,0,.0006);
     const hs=new THREE.Shape(),W=.02,Hb=y+.021,Ht=y+.058,rr=.012;hs.moveTo(-W,Hb);hs.lineTo(W,Hb);hs.lineTo(W,Ht-rr);hs.quadraticCurveTo(W,Ht,W-rr,Ht);hs.lineTo(-W+rr,Ht);hs.quadraticCurveTo(-W,Ht,-W,Ht-rr);hs.closePath();
     const hw=.0158,hb=y+.025,ht=y+.0545,hr=.009,hole=new THREE.Path();hole.moveTo(-hw,hb);hole.lineTo(hw,hb);hole.lineTo(hw,ht-hr);hole.quadraticCurveTo(hw,ht,hw-hr,ht);hole.lineTo(-hw+hr,ht);hole.quadraticCurveTo(-hw,ht,-hw,ht-hr);hole.closePath();hs.holes.push(hole);
     const hg=new THREE.ExtrudeGeometry(hs,{depth:.006,bevelEnabled:true,bevelThickness:.0012,bevelSize:.001,bevelSegments:2,curveSegments:8});const hood=new THREE.Mesh(hg,m.metal);hood.position.z=z-.049;R.add(hood);
     const gs=new THREE.Shape();gs.moveTo(-hw,hb);gs.lineTo(hw,hb);gs.lineTo(hw,ht-hr);gs.quadraticCurveTo(hw,ht,hw-hr,ht);gs.lineTo(-hw+hr,ht);gs.quadraticCurveTo(-hw,ht,-hw,ht-hr);gs.closePath();
     const glass=new THREE.Mesh(new THREE.ShapeGeometry(gs,8),new THREE.MeshStandardMaterial({color:0x8fb8d8,metalness:.95,roughness:.04,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:1.6}));glass.position.z=z-.045;R.add(glass);
     // rotary reticle / brightness dial with colour marks, and the side knob
-    Cy(.0095,.009,m.m2,-.006,y+.028,z-.022,R,20);for(let i=0;i<16;i++){const a=i/16*PI*2;B(.0015,.008,.0015,m.blk,-.006+Math.cos(a)*.0096,y+.028,z-.022+Math.sin(a)*.0096,R)}
+    Cy(.0095,.006,m.m2,-.006,y+.0255,z-.022,R,20);for(let i=0;i<16;i++){const a=i/16*PI*2;B(.0015,.005,.0015,m.blk,-.006+Math.cos(a)*.0096,y+.0255,z-.022+Math.sin(a)*.0096,R)}
     B(.0016,.0016,.001,MAT.reticleR||(MAT.reticleR=new THREE.MeshBasicMaterial({color:0xc8301f})),-.0158,y+.026,z-.017,R);B(.0016,.0016,.001,MAT.reticleG||(MAT.reticleG=new THREE.MeshBasicMaterial({color:0x2fb34a})),-.0158,y+.026,z-.025,R);
     Cx(.0065,.006,m.metal,.0175,y+.017,z+.022,R,16);B(.0006,.003,.003,m.blk,.0207,y+.017,z+.022,R);
     // reticle drawn on the glass (seen only through the window)
@@ -350,7 +350,7 @@ function addOptic(P,type,m){
     return{sightY:y+.039,eyeZ:z+.06+.13};
   }
   if(type==='holo'){
-    B(.03,.012,.09,m.metal,0,y+.006,z,R);B(.03,.022,.03,m.metal,0,y+.02,z+.03,R);
+    B(.03,.012,.09,m.metal,0,y+.006,z,R);B(.03,.012,.03,m.metal,0,y+.015,z+.03,R);
     for(const s of[-1,1])B(.004,.036,.07,m.metal,s*.0165,y+.03,z-.005,R);
     B(.037,.005,.07,m.metal,0,y+.05,z-.005,R);
     for(const s of[-1,1])B(.006,.006,.012,m.m2,s*.008,y+.008,z+.052,R);
@@ -467,7 +467,7 @@ function realGeo(id,role,gi){const k='R|'+id+'|'+role+'|'+gi;let g=GLBC.get(k);i
   g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nr,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(new THREE.BufferAttribute(ix,1));
   g.computeBoundingBox();g.userData.cached=true;GLBC.set(k,g);return g}
 function realPart(id,role,par,off){const D=REALDATA[id];if(!D.parts[role])return null;D.parts[role].g.forEach((E,gi)=>{const me=new THREE.Mesh(realGeo(id,role,gi),realTex(id,E.m));me.position.set(-off.x,-off.y,-off.z);par.add(me)});return true}
-const REAL_SPEC={m4:{kind:'mag',charge:'ar'},ak:{kind:'mag',charge:'ak'},mp5:{kind:'mag',charge:'hk'},g17:{kind:'pistol',charge:'slide'}};
+const REAL_SPEC={m4:{kind:'mag',charge:'ar',ironDY:.001},ak:{kind:'mag',charge:'ak',ironY:.0905},mp5:{kind:'mag',charge:'hk'},g17:{kind:'pistol',charge:'slide'}};
 function buildReal(id,cfg,m){const D=REALDATA[id],S=REAL_SPEC[id],T=D.pts;const R=new THREE.Group(),P={root:R,kind:S.kind,charge:S.charge};const Z=new V3();
   realPart(id,'body',R,Z);const bx=r=>{const p=D.parts[r];return p?new THREE.Box3(new V3(...p.bmin),new V3(...p.bmax)):null};
   const mb=bx('mag');if(mb){const top=new V3((mb.min.x+mb.max.x)/2,mb.max.y,(mb.min.z+mb.max.z)/2);P.magSeat=top.clone();P.magGrab=new V3(top.x,mb.min.y+.025,top.z);
@@ -478,7 +478,7 @@ function buildReal(id,cfg,m){const D=REALDATA[id],S=REAL_SPEC[id],T=D.pts;const 
   if(D.parts.slide){P.slide=new THREE.Group();R.add(P.slide);realPart(id,'slide',P.slide,Z)}
   const mz=new V3(...T.muzzle);P.muzzleBase=mz;P.tipLen=S.kind==='pistol'?0:.022;P.tipR=S.kind==='pistol'?0:.0105;
   if(S.kind==='pistol'){const sb=bx('slide');P.railTop=null;P.opticZ=0;P.ironY=sb.max.y+.0005;P.ironEyeZ=.37;const fb=bx('body');P.side=new V3(0,fb.min.y+.034,mz.z+.07);P.sideUnder=true;P.under=null;P.H=new V3(-.004,-.05,.012);P.HR=E(-.38,0,.12);P.Hs=1}
-  else{P.railTop=T.rail[1];P.opticZ=T.rail[2];P.ironY=T.iron[1];P.ironEyeZ=T.iron[2];P.under=new V3(...T.under);P.side=new V3(T.side[0]-.0,T.side[1],T.side[2]);
+  else{P.railTop=T.rail[1];P.opticZ=T.rail[2];P.ironY=(S.ironY||T.iron[1])+(S.ironDY||0);P.ironEyeZ=T.iron[2];P.under=new V3(...T.under);P.side=new V3(T.side[0]-.0,T.side[1],T.side[2]);
     P.H=new V3(0,T.under[1]+.024,T.under[2]);P.HR=E(PI/2,.75,0);P.Hs=1.12;
     const rail=new THREE.Group();R.add(rail);P.ironDown=rail}
   if(id==='m4'){// free-float M-LOK rail, carbine barrel, buffer tube, flip-up sights (built in code around the CC0 receiver)
@@ -486,8 +486,10 @@ function buildReal(id,cfg,m){const D=REALDATA[id],S=REAL_SPEC[id],T=D.pts;const 
     for(let i=0;i<6;i++){const z=-.15-i*.045;for(const sd of[-1,1]){B(.0016,.009,.03,m.blk,sd*.0216,y,z,R);const d=B(.0016,.007,.03,m.blk,sd*.0172,y+.017,z,R);d.rotation.z=sd*PI/4;const d2=B(.0016,.007,.03,m.blk,sd*.0172,y-.017,z,R);d2.rotation.z=-sd*PI/4}B(.008,.0016,.03,m.blk,0,y-.0228,z,R)}
     Cz(.0236,.0236,.01,m.m2,0,y,-.12,R,20);for(const sd of[-1,1])screw(R,m,sd*.0221,y,-.4,.0022);B(.02,.008,.02,m.m2,0,y-.027,-.39,R);
     Cz(.0088,.0082,.06,m.m2,0,y,-.443,R,16);Cz(.0145,.0145,.2,m.m2,0,.04,.2,R,16);
-    B(.018,.008,.022,m.metal,0,.077,.086,R);for(const sd of[-1,1])B(.004,.014,.01,m.metal,sd*.006,.086,.086,R);const ap=new THREE.Mesh(new THREE.TorusGeometry(.0035,.0012,6,14),m.metal);ap.position.set(0,.088,.088);R.add(ap);
-    B(.016,.008,.018,m.metal,0,.077,-.39,R);B(.0026,.016,.0026,m.metal,0,.088,-.39,R);for(const sd of[-1,1])B(.003,.02,.01,m.metal,sd*.007,.086,-.39,R)}
+    {const bR=new THREE.Group();bR.position.set(0,.073,.086);R.add(bR);const y0=-.073,z0=-.086;
+      B(.018,.008,.022,m.metal,0,.077+y0,.086+z0,bR);for(const sd of[-1,1])B(.004,.014,.01,m.metal,sd*.006,.086+y0,.086+z0,bR);const ap=new THREE.Mesh(new THREE.TorusGeometry(.0035,.0012,6,14),m.metal);ap.position.set(0,.088+y0,.088+z0);bR.add(ap);
+      const bF=new THREE.Group();bF.position.set(0,.073,-.39);R.add(bF);const z1=.39;
+      B(.016,.008,.018,m.metal,0,.077+y0,-.39+z1,bF);B(.0026,.016,.0026,m.metal,0,.088+y0,-.39+z1,bF);for(const sd of[-1,1])B(.003,.02,.01,m.metal,sd*.007,.086+y0,-.39+z1,bF);P.buis=[bR,bF]}}
   P.real=true;return P}
 
 const RETC={};
@@ -543,12 +545,18 @@ for(const id in GUNS)if(GUNS[id].opts.skin)for(const k in FXSKINS)GUNS[id].opts.
 for(const id in GUNS){loadout.guns[id]=Object.assign({},GUNS[id].def,loadout.guns[id]||{});for(const k in GUNS[id].opts){if(!GUNS[id].opts[k].includes(loadout.guns[id][k]))loadout.guns[id][k]=GUNS[id].opts[k][0]}}
 function saveLoadout(){try{localStorage.setItem('bbw-loadout',JSON.stringify(loadout))}catch(e){}}
 
+// hide small parts (fixed iron sights etc.) that would sit in the optic's line of sight
+function clearSightLine(P,opt,pre){const R=P.root;R.updateMatrixWorld(true);const bb=new THREE.Box3(),sy=opt.sightY;
+  R.traverse(o=>{if(!o.isMesh||!pre.has(o)||!o.visible)return;bb.setFromObject(o);const h=bb.max.y-bb.min.y,d=bb.max.z-bb.min.z;
+    if(bb.min.x<.005&&bb.max.x>-.005&&bb.min.y<sy+.004&&bb.max.y>sy-.005&&bb.max.z<opt.eyeZ-.03&&h<.07&&d<.09)o.visible=false})}
 // build a complete weapon (model + stats) from its loadout
 function buildWeapon(id){
   const d=GUNS[id],cfg=loadout.guns[id],m=skinMats(cfg.skin);
   const gm=typeof settings==='undefined'?'real':settings.gunModel;const P=gm==='code'?d.build(cfg,m):(gm!=='glb'&&typeof REALDATA!=='undefined'&&REALDATA[id])?buildReal(id,cfg,m):(typeof GLBDATA!=='undefined'&&GLBDATA[id])?buildGLB(id,cfg,m):d.build(cfg,m);
-  P.cfg=cfg;const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
+  P.cfg=cfg;const pre=new Set();P.root.traverse(o=>pre.add(o));const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
+  if(opt)clearSightLine(P,opt,pre);
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
+  if(P.buis&&opt){P.buis[0].rotation.x=PI*.5;P.buis[0].position.y-=.004;P.buis[1].rotation.x=-PI*.5;P.buis[1].position.y-=.004}
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);
   applySkinFx(P.root,cfg.skin);
   P.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false}});
@@ -565,6 +573,8 @@ function buildWeapon(id){
   w.adsSpeed=(cfg.under==='agrip'?1.2:1)*(cfg.mag==='ext'?.9:1)*(w.scope?.8:1);
   w.suppressed=cfg.muzzle==='supp';
   const hp=P.Hpose;w.lh={p:hp?hp.p:P.H,r:hp?hp.r:P.HR,sc:hp?hp.s:P.Hs,e:hp?hp.e:d.lhE,s:d.lhS};
+  // support hand lower and a little back on the handguard so the barrel line stays visible
+  if(!hp&&(P.kind==='mag'||P.kind==='bolt')){w.lh.p=w.lh.p.clone().add(new V3(0,-.03,.06))}
   w.attName=[opt?OPT_NAMES.optic[cfg.optic]:null,cfg.muzzle==='supp'?'เก็บเสียง':null,cfg.side!=='none'?OPT_NAMES.side[cfg.side]:null].filter(Boolean).join(' · ');
   return w;
 }

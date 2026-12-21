@@ -27,6 +27,7 @@ if(!gunUnlocked(loadout.primary)){loadout.primary='m4';saveLoadout()}
 #mRank .xb{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden}#mRank .xb i{display:block;height:100%;background:var(--acc)}
 #mRank small{display:block;margin-top:5px;font-size:13px;color:var(--dim)}
 #bNade{width:52px;height:52px;font-size:11px;right:calc(204px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom))}
+#bKnife{width:50px;height:50px;font-size:12px;right:calc(268px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom))}
 #bUse{width:84px;height:84px;font-size:13px;left:50%;margin-left:-42px;bottom:calc(120px + env(safe-area-inset-bottom));display:none;background:rgba(40,150,70,.45);border-color:#6be08b}
 #bUse.show{display:flex}
 `;document.head.append(st);
@@ -35,7 +36,7 @@ if(!gunUnlocked(loadout.primary)){loadout.primary='m4';saveLoadout()}
   mk('div','objArr','<svg viewBox="0 0 26 26"><path d="M13 2 L23 22 L13 17 L3 22 Z" fill="#ff7a1a" stroke="#000" stroke-opacity=".4"/></svg>');
   mk('div','useTip','<span></span><div id="useRing"><i></i></div>');mk('div','xpPop');
   const n=document.createElement('div');n.id='nadeN';$('ammobox').append(n);
-  const tc=$('touch');if(tc){for(const[id,html]of[['bNade','ระเบิด<br>มือ'],['bUse','กดค้าง<br>กู้ระเบิด']]){const b=document.createElement('div');b.className='tb';b.id=id;b.innerHTML=html;tc.append(b)}}
+  const tc=$('touch');if(tc){for(const[id,html]of[['bNade','ระเบิด<br>มือ'],['bKnife','มีด'],['bUse','กดค้าง<br>กู้ระเบิด']]){const b=document.createElement('div');b.className='tb';b.id=id;b.innerHTML=html;tc.append(b)}}
   const mn=document.querySelector('#start .mnav');if(mn){const r=document.createElement('div');r.id='mRank';mn.after(r)}
   const sp=document.querySelector('#start .mwrap p');if(sp)sp.textContent='แต่ละรอบมีภารกิจต่างกัน กู้ระเบิด ยึดพื้นที่ ล้มบอส เก็บ XP เพื่อเลื่อนยศและปลดล็อกปืน';
 })();
