@@ -137,7 +137,7 @@ function updateModes(dt){
     if(MIS.prog>=MIS.need){feed('ยึดพื้นที่สำเร็จ');SFX.defused&&SFX.defused();Z.g.visible=false;finishObjective()}}
   tip.style.display=showTip?'block':'none';const bu=$('bUse');if(bu)bu.classList.toggle('show',showTip&&IS_TOUCH);if(!showTip)useHeld=false;
   MIS.uiT-=dt;if(MIS.uiT<=0){MIS.uiT=.1;updObj()}
-  updateNades(dt);updatePicks(dt);updateBoom(dt)}
+  updateNades(dt);updatePicks(dt);updateBoom(dt);updateKillFx(dt)}
 
 /* ---------------- hand grenades ---------------- */
 let nadeCount=2,nadeCd=0;const NADES=[];
@@ -197,7 +197,16 @@ function updatePicks(dt){for(let i=PICKS.length-1;i>=0;i--){const k=PICKS[i];k.t
     feed('เก็บ'+PK_NAME[k.kind]);SFX.pickup&&SFX.pickup();scene.remove(k.g);PICKS.splice(i,1)}}}
 
 /* hooks used by the game */
-function onBotKill(b,head,byNade){addXP((head?150:100)+(b.boss?400:0)+(byNade?50:0),b.boss?'ล้มบอส':head?'ยิงหัว':byNade?'ระเบิดมือ':'');score+=b.boss?500:0;dropFrom(b);updHud();checkRound()}
+function onBotKill(b,head,byNade){if(!byNade)skinKillFx(b);addXP((head?150:100)+(b.boss?400:0)+(byNade?50:0),b.boss?'ล้มบอส':head?'ยิงหัว':byNade?'ระเบิดมือ':'');score+=b.boss?500:0;dropFrom(b);updHud();checkRound()}
 function resetModes(full){clearMissionObjs();for(const n of NADES)scene.remove(n.m);NADES.length=0;for(const k of PICKS)scene.remove(k.g);PICKS.length=0;boomT=9;nadeCount=2;nadeCd=0;MIS.prog=0;MIS.done=false;
   if(full){gameXP=0}$('obj').style.display='none';$('objArr').style.display='none';$('useTip').style.display='none';const bu=$('bUse');if(bu)bu.classList.remove('show');updNade()}
 updNade();
+
+/* kill effect for FX skins: coloured spark burst + expanding glow ring + chime */
+const kfx=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));scene.add(kfx);let kfxT=9;
+const kfxRing=new THREE.Mesh(new THREE.RingGeometry(.8,1,40),new THREE.MeshBasicMaterial({transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));kfxRing.rotation.x=-PI/2;scene.add(kfxRing);
+function skinKillFx(b){const s=W&&SKINS[W.cfg.skin];if(!s||!s.fx)return;const c=new THREE.Color(s.g),c2=new THREE.Color(s.g2||s.g);const p=new V3(b.pos.x,1.15*(b.sc||1),b.pos.z);
+  burst(p,16,new V3(0,1,0),true,[c.r,c.g,c.b]);burst(p,12,new V3(0,1,0),true,[c2.r,c2.g,c2.b]);
+  kfx.material.color.copy(c);kfx.position.copy(p);kfxRing.material.color.copy(c);kfxRing.position.set(b.pos.x,.05,b.pos.z);kfxT=0;
+  const f=[0,880,660,520,1046,740][s.k+1];tn(f,f*1.5,.18,'triangle',.08,0,.05);tn(f*2,f*2,.25,'sine',.05,0,.12)}
+function updateKillFx(dt){kfxT+=dt;const t=kfxT/.5;kfx.material.opacity=Math.max(0,1-t)*.9;const s=.4+t*1.6;kfx.scale.set(s,s,1);kfxRing.material.opacity=Math.max(0,1-t)*.8;const r=.2+t*1.4;kfxRing.scale.set(r,r,r)}

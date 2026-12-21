@@ -42,6 +42,48 @@ const SKINS={
   camo:{n:'ลายพราง',metal:0x232427,furn:'camo'},
   wood:{n:'ไม้',metal:0x232427,furn:'wood'},
 };
+/* ---------------- FX skins: original glowing skin lines (animated in the shader, work on every gun model) ---------------- */
+const FXSKINS={
+  neon:{n:'นีออนวงจร',k:0,a:0x0e0a24,b:0x1c0c38,g:0x20e0ff,g2:0xff30d8,tr:0x40f0ff,fl:0x8af4ff,rank:0},
+  glacier:{n:'ธารน้ำแข็ง',k:2,a:0xd6e8f4,b:0x6f9fca,g:0x8fe4ff,tr:0xb0f0ff,fl:0xdaf8ff,rank:1},
+  magma:{n:'แมกม่า',k:1,a:0x0b0909,b:0x1c0b06,g:0xff5410,tr:0xff6a1a,fl:0xffa040,rank:3},
+  royal:{n:'ทองจักรพรรดิ',k:3,a:0xefe9dc,b:0xc9a54a,g:0xffc23a,tr:0xffd860,fl:0xffe28e,rank:5},
+  void:{n:'ห้วงอวกาศ',k:4,a:0x07061a,b:0x3a0f66,g:0xb070ff,g2:0x60d0ff,tr:0xc890ff,fl:0xd6a8ff,rank:6}};
+for(const k in FXSKINS)SKINS[k]=Object.assign({metal:0x232427,furn:0x1b1c1e,fx:true},FXSKINS[k]);
+const SKIN_T={value:0};const FXC=new Map();
+const FX_HEAD=`uniform float uT,uK;uniform vec3 uA,uB,uG,uG2;varying vec3 vSP;
+float fxH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float fxN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fxH(i),fxH(i+vec2(1.,0.)),f.x),mix(fxH(i+vec2(0.,1.)),fxH(i+vec2(1.,1.)),f.x),f.y);}
+vec3 fxGlow(vec3 p){
+  if(uK<.5){vec2 q=p.zy*34.;vec2 c=floor(q);vec2 g=abs(fract(q)-.5);float h=fxH(c+floor(p.x*34.));
+    float ln=smoothstep(.43,.49,max(g.x,g.y))*step(.6,h);float pu=.3+.7*pow(.5+.5*sin(p.z*16.-uT*5.),3.);
+    return mix(uG,uG2,step(.5,fract(h*7.)))*ln*pu*2.4;}
+  if(uK<1.5){float n=fxN(p.zy*15.+p.x*9.)*.7+fxN(p.zy*38.+3.1)*.3;float cr=smoothstep(.028,.0,abs(n-.52));
+    return uG*cr*(1.5+.9*sin(uT*2.2+n*11.))+uG*.06;}
+  float s=fract(p.z*.8+p.y*.55-uT*.32);float band=smoothstep(.07,.0,abs(s-.5));
+  if(uK<2.5){float f=fxN(p.zy*26.+p.x*11.);float e=smoothstep(.035,.0,abs(f-.5));return uG*(band*1.5+e*.55);}
+  if(uK<3.5){float w=abs(fract(p.y*24.+sin(p.z*42.)*.22)-.5);float ln=smoothstep(.07,.0,w);return uG*(ln*.8+band*1.6);}
+  vec3 q=p*210.;float h=fxH(floor(q.zy)+vec2(floor(q.x)*.137,0.));float st=step(.972,h)*(.45+.55*sin(uT*3.+h*60.));
+  return mix(uG,uG2,h)*st*3.+uG*.18*fxN(p.zy*5.+vec2(uT*.08,0.));}
+`;
+const FX_DIFF=`
+float fxL=dot(diffuseColor.rgb,vec3(.299,.587,.114));
+vec3 fxC=mix(uA,uB,clamp(vSP.z*1.3+.55,0.,1.));
+if(uK>3.5)fxC=mix(uA,uB,clamp(fxN(vSP.zy*5.+vec2(uT*.04,0.))*1.4-.2,0.,1.));
+diffuseColor.rgb=fxC*clamp(.5+fxL*4.,.4,1.6);
+`;
+function fxMat(src,sk){const key=src.uuid+'|'+sk;let m=FXC.get(key);if(m)return m;const s=SKINS[sk];m=src.clone();
+  const U={uT:SKIN_T,uK:{value:s.k},uA:{value:new THREE.Color(s.a)},uB:{value:new THREE.Color(s.b)},uG:{value:new THREE.Color(s.g)},uG2:{value:new THREE.Color(s.g2||s.g)}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader='varying vec3 vSP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position;');
+    sh.fragmentShader=FX_HEAD+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+FX_DIFF).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fxGlow(vSP);')};
+  m.customProgramCacheKey=()=>'bbfx1';
+  if(s.k===2||s.k===3){m.roughness=Math.min(m.roughness,.38);if(!m.metalnessMap)m.metalness=Math.max(m.metalness,.55)}else if(s.k===4){m.roughness=Math.min(m.roughness,.3)}
+  FXC.set(key,m);return m}
+function applySkinFx(root,sk){const s=SKINS[sk];if(!s||!s.fx)return;
+  root.traverse(o=>{if(!o.isMesh)return;const sw=mt=>(!mt||!mt.isMeshStandardMaterial||mt.transparent||mt===MAT.orange||mt===MAT.glass||mt===MAT.dot||mt===MAT.white)?mt:fxMat(mt,sk);
+    o.material=Array.isArray(o.material)?o.material.map(sw):sw(o.material)})}
+function skinUnlocked(sk){const s=SKINS[sk];return!s||!s.fx||(typeof PROG==='undefined'?true:rankOf(PROG.xp)>=s.rank)}
 function skinMats(id){const s=SKINS[id]||SKINS.black;
   const metal=S({color:s.metal,roughness:.42,metalness:s.metal===0x8b7656?.25:.8,roughnessMap:metalRough});
   let furn;if(s.furn==='camo')furn=S({map:camoGun,roughness:.82});else if(s.furn==='wood')furn=S({map:gunWood,roughness:.55,metalness:0});else furn=S({color:s.furn,roughness:.72,metalness:.05});
@@ -497,6 +539,7 @@ const STATS={m4:[34,82,62,70,40],ak:[38,70,48,60,40],mp5:[26,95,80,85,45],vsr:[1
 const STAT_NAMES=['พลังยิง','อัตรายิง','คุมแรงถีบ','ความคล่อง','กระสุน'];
 let loadout={primary:'m4',guns:{}};try{const L=JSON.parse(localStorage.getItem('bbw-loadout')||'null');if(L&&GUNS[L.primary])loadout=L}catch(e){}
 if(!loadout.rfx){loadout.rfx=1;if(loadout.guns.m4&&loadout.guns.m4.optic==='reddot')loadout.guns.m4.optic='reflex'}
+for(const id in GUNS)if(GUNS[id].opts.skin)for(const k in FXSKINS)GUNS[id].opts.skin.push(k);
 for(const id in GUNS){loadout.guns[id]=Object.assign({},GUNS[id].def,loadout.guns[id]||{});for(const k in GUNS[id].opts){if(!GUNS[id].opts[k].includes(loadout.guns[id][k]))loadout.guns[id][k]=GUNS[id].opts[k][0]}}
 function saveLoadout(){try{localStorage.setItem('bbw-loadout',JSON.stringify(loadout))}catch(e){}}
 
@@ -507,6 +550,7 @@ function buildWeapon(id){
   P.cfg=cfg;const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);
+  applySkinFx(P.root,cfg.skin);
   P.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false}});
   const sightY=opt?opt.sightY:P.ironY,eyeZ=opt?opt.eyeZ:P.ironEyeZ;
   const w=Object.assign({},d,{id,cfg,P,mats:m,kind:P.kind,charge:P.charge});

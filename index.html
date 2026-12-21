@@ -145,6 +145,9 @@ input[type=checkbox]{accent-color:#ff7a1a;width:24px;height:24px;vertical-align:
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font:600 14px "Chakra Petch",sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:rgba(20,22,26,.7);color:#ddd;cursor:pointer;display:flex;align-items:center;gap:6px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#140a02}
+.chip.fx{border-color:transparent;background:linear-gradient(rgba(20,22,26,.85),rgba(20,22,26,.85)) padding-box,linear-gradient(90deg,#20e0ff,#b070ff,#ff5410,#ffc23a) border-box}
+.chip.fx.on{background:linear-gradient(90deg,#20e0ff,#b070ff,#ff7a1a) border-box;color:#0b0b10}
+.chip.lk{opacity:.5}
 .chip.eq::after{content:"●";font-size:9px;color:#7dff8a}
 .chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .aside{grid-column:2;grid-row:2;overflow:auto;padding:12px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) 16px;background:linear-gradient(90deg,rgba(9,10,13,.5),rgba(9,10,13,.92) 18%);pointer-events:auto}
@@ -573,6 +576,48 @@ const SKINS={
   camo:{n:'ลายพราง',metal:0x232427,furn:'camo'},
   wood:{n:'ไม้',metal:0x232427,furn:'wood'},
 };
+/* ---------------- FX skins: original glowing skin lines (animated in the shader, work on every gun model) ---------------- */
+const FXSKINS={
+  neon:{n:'นีออนวงจร',k:0,a:0x0e0a24,b:0x1c0c38,g:0x20e0ff,g2:0xff30d8,tr:0x40f0ff,fl:0x8af4ff,rank:0},
+  glacier:{n:'ธารน้ำแข็ง',k:2,a:0xd6e8f4,b:0x6f9fca,g:0x8fe4ff,tr:0xb0f0ff,fl:0xdaf8ff,rank:1},
+  magma:{n:'แมกม่า',k:1,a:0x0b0909,b:0x1c0b06,g:0xff5410,tr:0xff6a1a,fl:0xffa040,rank:3},
+  royal:{n:'ทองจักรพรรดิ',k:3,a:0xefe9dc,b:0xc9a54a,g:0xffc23a,tr:0xffd860,fl:0xffe28e,rank:5},
+  void:{n:'ห้วงอวกาศ',k:4,a:0x07061a,b:0x3a0f66,g:0xb070ff,g2:0x60d0ff,tr:0xc890ff,fl:0xd6a8ff,rank:6}};
+for(const k in FXSKINS)SKINS[k]=Object.assign({metal:0x232427,furn:0x1b1c1e,fx:true},FXSKINS[k]);
+const SKIN_T={value:0};const FXC=new Map();
+const FX_HEAD=`uniform float uT,uK;uniform vec3 uA,uB,uG,uG2;varying vec3 vSP;
+float fxH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float fxN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fxH(i),fxH(i+vec2(1.,0.)),f.x),mix(fxH(i+vec2(0.,1.)),fxH(i+vec2(1.,1.)),f.x),f.y);}
+vec3 fxGlow(vec3 p){
+  if(uK<.5){vec2 q=p.zy*34.;vec2 c=floor(q);vec2 g=abs(fract(q)-.5);float h=fxH(c+floor(p.x*34.));
+    float ln=smoothstep(.43,.49,max(g.x,g.y))*step(.6,h);float pu=.3+.7*pow(.5+.5*sin(p.z*16.-uT*5.),3.);
+    return mix(uG,uG2,step(.5,fract(h*7.)))*ln*pu*2.4;}
+  if(uK<1.5){float n=fxN(p.zy*15.+p.x*9.)*.7+fxN(p.zy*38.+3.1)*.3;float cr=smoothstep(.028,.0,abs(n-.52));
+    return uG*cr*(1.5+.9*sin(uT*2.2+n*11.))+uG*.06;}
+  float s=fract(p.z*.8+p.y*.55-uT*.32);float band=smoothstep(.07,.0,abs(s-.5));
+  if(uK<2.5){float f=fxN(p.zy*26.+p.x*11.);float e=smoothstep(.035,.0,abs(f-.5));return uG*(band*1.5+e*.55);}
+  if(uK<3.5){float w=abs(fract(p.y*24.+sin(p.z*42.)*.22)-.5);float ln=smoothstep(.07,.0,w);return uG*(ln*.8+band*1.6);}
+  vec3 q=p*210.;float h=fxH(floor(q.zy)+vec2(floor(q.x)*.137,0.));float st=step(.972,h)*(.45+.55*sin(uT*3.+h*60.));
+  return mix(uG,uG2,h)*st*3.+uG*.18*fxN(p.zy*5.+vec2(uT*.08,0.));}
+`;
+const FX_DIFF=`
+float fxL=dot(diffuseColor.rgb,vec3(.299,.587,.114));
+vec3 fxC=mix(uA,uB,clamp(vSP.z*1.3+.55,0.,1.));
+if(uK>3.5)fxC=mix(uA,uB,clamp(fxN(vSP.zy*5.+vec2(uT*.04,0.))*1.4-.2,0.,1.));
+diffuseColor.rgb=fxC*clamp(.5+fxL*4.,.4,1.6);
+`;
+function fxMat(src,sk){const key=src.uuid+'|'+sk;let m=FXC.get(key);if(m)return m;const s=SKINS[sk];m=src.clone();
+  const U={uT:SKIN_T,uK:{value:s.k},uA:{value:new THREE.Color(s.a)},uB:{value:new THREE.Color(s.b)},uG:{value:new THREE.Color(s.g)},uG2:{value:new THREE.Color(s.g2||s.g)}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader='varying vec3 vSP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position;');
+    sh.fragmentShader=FX_HEAD+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+FX_DIFF).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fxGlow(vSP);')};
+  m.customProgramCacheKey=()=>'bbfx1';
+  if(s.k===2||s.k===3){m.roughness=Math.min(m.roughness,.38);if(!m.metalnessMap)m.metalness=Math.max(m.metalness,.55)}else if(s.k===4){m.roughness=Math.min(m.roughness,.3)}
+  FXC.set(key,m);return m}
+function applySkinFx(root,sk){const s=SKINS[sk];if(!s||!s.fx)return;
+  root.traverse(o=>{if(!o.isMesh)return;const sw=mt=>(!mt||!mt.isMeshStandardMaterial||mt.transparent||mt===MAT.orange||mt===MAT.glass||mt===MAT.dot||mt===MAT.white)?mt:fxMat(mt,sk);
+    o.material=Array.isArray(o.material)?o.material.map(sw):sw(o.material)})}
+function skinUnlocked(sk){const s=SKINS[sk];return!s||!s.fx||(typeof PROG==='undefined'?true:rankOf(PROG.xp)>=s.rank)}
 function skinMats(id){const s=SKINS[id]||SKINS.black;
   const metal=S({color:s.metal,roughness:.42,metalness:s.metal===0x8b7656?.25:.8,roughnessMap:metalRough});
   let furn;if(s.furn==='camo')furn=S({map:camoGun,roughness:.82});else if(s.furn==='wood')furn=S({map:gunWood,roughness:.55,metalness:0});else furn=S({color:s.furn,roughness:.72,metalness:.05});
@@ -1028,6 +1073,7 @@ const STATS={m4:[34,82,62,70,40],ak:[38,70,48,60,40],mp5:[26,95,80,85,45],vsr:[1
 const STAT_NAMES=['พลังยิง','อัตรายิง','คุมแรงถีบ','ความคล่อง','กระสุน'];
 let loadout={primary:'m4',guns:{}};try{const L=JSON.parse(localStorage.getItem('bbw-loadout')||'null');if(L&&GUNS[L.primary])loadout=L}catch(e){}
 if(!loadout.rfx){loadout.rfx=1;if(loadout.guns.m4&&loadout.guns.m4.optic==='reddot')loadout.guns.m4.optic='reflex'}
+for(const id in GUNS)if(GUNS[id].opts.skin)for(const k in FXSKINS)GUNS[id].opts.skin.push(k);
 for(const id in GUNS){loadout.guns[id]=Object.assign({},GUNS[id].def,loadout.guns[id]||{});for(const k in GUNS[id].opts){if(!GUNS[id].opts[k].includes(loadout.guns[id][k]))loadout.guns[id][k]=GUNS[id].opts[k][0]}}
 function saveLoadout(){try{localStorage.setItem('bbw-loadout',JSON.stringify(loadout))}catch(e){}}
 
@@ -1038,6 +1084,7 @@ function buildWeapon(id){
   P.cfg=cfg;const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);
+  applySkinFx(P.root,cfg.skin);
   P.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false}});
   const sightY=opt?opt.sightY:P.ironY,eyeZ=opt?opt.eyeZ:P.ironEyeZ;
   const w=Object.assign({},d,{id,cfg,P,mats:m,kind:P.kind,charge:P.charge});
@@ -1426,7 +1473,7 @@ function updateModes(dt){
     if(MIS.prog>=MIS.need){feed('ยึดพื้นที่สำเร็จ');SFX.defused&&SFX.defused();Z.g.visible=false;finishObjective()}}
   tip.style.display=showTip?'block':'none';const bu=$('bUse');if(bu)bu.classList.toggle('show',showTip&&IS_TOUCH);if(!showTip)useHeld=false;
   MIS.uiT-=dt;if(MIS.uiT<=0){MIS.uiT=.1;updObj()}
-  updateNades(dt);updatePicks(dt);updateBoom(dt)}
+  updateNades(dt);updatePicks(dt);updateBoom(dt);updateKillFx(dt)}
 
 /* ---------------- hand grenades ---------------- */
 let nadeCount=2,nadeCd=0;const NADES=[];
@@ -1486,10 +1533,19 @@ function updatePicks(dt){for(let i=PICKS.length-1;i>=0;i--){const k=PICKS[i];k.t
     feed('เก็บ'+PK_NAME[k.kind]);SFX.pickup&&SFX.pickup();scene.remove(k.g);PICKS.splice(i,1)}}}
 
 /* hooks used by the game */
-function onBotKill(b,head,byNade){addXP((head?150:100)+(b.boss?400:0)+(byNade?50:0),b.boss?'ล้มบอส':head?'ยิงหัว':byNade?'ระเบิดมือ':'');score+=b.boss?500:0;dropFrom(b);updHud();checkRound()}
+function onBotKill(b,head,byNade){if(!byNade)skinKillFx(b);addXP((head?150:100)+(b.boss?400:0)+(byNade?50:0),b.boss?'ล้มบอส':head?'ยิงหัว':byNade?'ระเบิดมือ':'');score+=b.boss?500:0;dropFrom(b);updHud();checkRound()}
 function resetModes(full){clearMissionObjs();for(const n of NADES)scene.remove(n.m);NADES.length=0;for(const k of PICKS)scene.remove(k.g);PICKS.length=0;boomT=9;nadeCount=2;nadeCd=0;MIS.prog=0;MIS.done=false;
   if(full){gameXP=0}$('obj').style.display='none';$('objArr').style.display='none';$('useTip').style.display='none';const bu=$('bUse');if(bu)bu.classList.remove('show');updNade()}
 updNade();
+
+/* kill effect for FX skins: coloured spark burst + expanding glow ring + chime */
+const kfx=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));scene.add(kfx);let kfxT=9;
+const kfxRing=new THREE.Mesh(new THREE.RingGeometry(.8,1,40),new THREE.MeshBasicMaterial({transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));kfxRing.rotation.x=-PI/2;scene.add(kfxRing);
+function skinKillFx(b){const s=W&&SKINS[W.cfg.skin];if(!s||!s.fx)return;const c=new THREE.Color(s.g),c2=new THREE.Color(s.g2||s.g);const p=new V3(b.pos.x,1.15*(b.sc||1),b.pos.z);
+  burst(p,16,new V3(0,1,0),true,[c.r,c.g,c.b]);burst(p,12,new V3(0,1,0),true,[c2.r,c2.g,c2.b]);
+  kfx.material.color.copy(c);kfx.position.copy(p);kfxRing.material.color.copy(c);kfxRing.position.set(b.pos.x,.05,b.pos.z);kfxT=0;
+  const f=[0,880,660,520,1046,740][s.k+1];tn(f,f*1.5,.18,'triangle',.08,0,.05);tn(f*2,f*2,.25,'sine',.05,0,.12)}
+function updateKillFx(dt){kfxT+=dt;const t=kfxT/.5;kfx.material.opacity=Math.max(0,1-t)*.9;const s=.4+t*1.6;kfx.scale.set(s,s,1);kfxRing.material.opacity=Math.max(0,1-t)*.8;const r=.2+t*1.4;kfxRing.scale.set(r,r,r)}
 /* ---------------- player ---------------- */
 const P={pos:new V3(0,0,14.5),vel:new V3(),yaw:0,pitch:0,onGround:true,crouch:0,health:100,lastHurt:-99,alive:true,punch:0};
 const keys={};let mdx=0,mdy=0,mvx=0,mvy=0;
@@ -1543,7 +1599,7 @@ function spawnBB(o,dir,speed,owner,dmg=0){let b=bbs.find(x=>!x.on);if(!b){if(bbs
 const PN=260;const pGeo=new THREE.BufferGeometry();const pPos=new Float32Array(PN*3).fill(-999),pCol=new Float32Array(PN*3),pVel=new Float32Array(PN*3),pLife=new Float32Array(PN);
 pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
 const parts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.03,vertexColors:true,transparent:true,depthWrite:false}));parts.frustumCulled=false;scene.add(parts);let pIdx=0;
-function burst(p,n,nrm,spark){for(let i=0;i<n;i++){const k=pIdx++%PN;pPos[k*3]=p.x;pPos[k*3+1]=p.y;pPos[k*3+2]=p.z;pVel[k*3]=nrm.x*rand(.5,2.5)+rand(-1.2,1.2);pVel[k*3+1]=nrm.y*rand(.5,2.5)+rand(-.5,2);pVel[k*3+2]=nrm.z*rand(.5,2.5)+rand(-1.2,1.2);pLife[k]=rand(.25,.6);const c=spark?[1,.85,.5]:[.75,.73,.7];pCol[k*3]=c[0];pCol[k*3+1]=c[1];pCol[k*3+2]=c[2]}}
+function burst(p,n,nrm,spark,col){for(let i=0;i<n;i++){const k=pIdx++%PN;pPos[k*3]=p.x;pPos[k*3+1]=p.y;pPos[k*3+2]=p.z;pVel[k*3]=nrm.x*rand(.5,2.5)+rand(-1.2,1.2);pVel[k*3+1]=nrm.y*rand(.5,2.5)+rand(-.5,2);pVel[k*3+2]=nrm.z*rand(.5,2.5)+rand(-1.2,1.2);pLife[k]=rand(.25,.6);const c=col||(spark?[1,.85,.5]:[.75,.73,.7]);pCol[k*3]=c[0];pCol[k*3+1]=c[1];pCol[k*3+2]=c[2]}}
 const puffs=[];for(let i=0;i<20;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xb8b4ac,transparent:true,opacity:0,depthWrite:false}));scene.add(s);puffs.push({s,t:1})}let puffI=0;
 function dustPuff(p){const q=puffs[puffI++%puffs.length];q.s.position.copy(p);q.t=0}
 const decals=[];const decGeo=new THREE.CircleGeometry(.02,8);const decMat=new THREE.MeshBasicMaterial({color:0x1a1814,transparent:true,opacity:.6,polygonOffset:true,polygonOffsetFactor:-4,depthWrite:false});let decI=0;
@@ -1572,7 +1628,8 @@ function hurtPlayer(d,from){if(!P.alive)return;MIS.dmg+=d;P.health=Math.max(0,P.
 function playerDie(){P.alive=false;state='dead';if(score>best){best=score;try{localStorage.setItem('bbw-best',best)}catch(e){}}if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{$('otext').textContent='คะแนน '+score+' · ถึงรอบ '+round+' · สถิติสูงสุด '+best+' · ได้ '+gameXP+' XP · ยศ'+RANK_NAMES[rankOf(PROG.xp)];$('over').hidden=false},900)}
 
 const aimDir=new V3(),camFwd=new V3();
-function fire(){
+function fxShotCol(){const s=SKINS[W.cfg.skin],fx=s&&s.fx;trMatP.color.setHex(fx?s.tr:0x9cff7a);bbMatP.color.setHex(fx?s.tr:0xc8ffb0);mflash.material.color.setHex(fx?s.fl:0xffd29a);vflash.color.setHex(fx?s.fl:0xfff0e0)}
+function fire(){fxShotCol();
   if(!canAct())return;
   if(anim&&animKind==='shell'){stopShell=true;return}
   if(anim&&BUSY[animKind])return;
@@ -1762,7 +1819,7 @@ function renderArmory(){
   const eq=$('aEquip');const lk=!gunUnlocked(pvId);eq.hidden=pvId==='g17';eq.disabled=pvId===loadout.primary||lk;eq.textContent=lk?'ปลดล็อกที่ยศ'+RANK_NAMES[UNLOCK[pvId]]:pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
   const sl=$('aSlots');sl.innerHTML='';
   for(const k in d.opts){const box=document.createElement('div');box.className='slot';const lb=document.createElement('span');lb.textContent=OPT_LABEL[k];const cs=document.createElement('div');cs.className='chips';
-    for(const val of d.opts[k]){const name=k==='skin'?SKINS[val].n:OPT_NAMES[k][val];cs.append(chip(name,loadout.guns[pvId][k]===val,()=>{loadout.guns[pvId][k]=val;saveLoadout();rebuildPreview();renderArmory()}))}
+    for(const val of d.opts[k]){const lk=k==='skin'&&!skinUnlocked(val);const name=k==='skin'?SKINS[val].n+(lk?' 🔒 ยศ'+RANK_NAMES[SKINS[val].rank]:''):OPT_NAMES[k][val];cs.append(chip(name,loadout.guns[pvId][k]===val,()=>{if(lk){$('aCls').textContent='สกิน '+SKINS[val].n+' ปลดล็อกเมื่อได้ยศ'+RANK_NAMES[SKINS[val].rank];return}loadout.guns[pvId][k]=val;saveLoadout();rebuildPreview();renderArmory()},(k==='skin'&&SKINS[val].fx?'fx':'')+(lk?' lk':'')))}
     box.append(lb,cs);sl.append(box)}
 }
 $('aEquip').addEventListener('click',()=>{if(pvId==='g17'||!gunUnlocked(pvId))return;loadout.primary=pvId;saveLoadout();renderArmory()});
@@ -1972,7 +2029,7 @@ function checkRound(){if(roundTimer<=0&&state==='play'&&missionCleared()){roundT
 /* ---------------- loop ---------------- */
 let last=performance.now(),menuYaw=0;
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000)||0;last=now;
+  const dt=Math.min(.05,(now-last)/1000)||0;last=now;SKIN_T.value=(now/1000)%1000;
   if(state==='play'){time+=dt;
     if(input.fire||input.firePressed){fireCd-=0;}
     fireCd-=dt;if(fireCd<=0&&(W.auto?input.fire:input.firePressed))fire();input.firePressed=false;

@@ -145,6 +145,9 @@ input[type=checkbox]{accent-color:#ff7a1a;width:24px;height:24px;vertical-align:
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font:600 14px "Chakra Petch",sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:rgba(20,22,26,.7);color:#ddd;cursor:pointer;display:flex;align-items:center;gap:6px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#140a02}
+.chip.fx{border-color:transparent;background:linear-gradient(rgba(20,22,26,.85),rgba(20,22,26,.85)) padding-box,linear-gradient(90deg,#20e0ff,#b070ff,#ff5410,#ffc23a) border-box}
+.chip.fx.on{background:linear-gradient(90deg,#20e0ff,#b070ff,#ff7a1a) border-box;color:#0b0b10}
+.chip.lk{opacity:.5}
 .chip.eq::after{content:"●";font-size:9px;color:#7dff8a}
 .chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .aside{grid-column:2;grid-row:2;overflow:auto;padding:12px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) 16px;background:linear-gradient(90deg,rgba(9,10,13,.5),rgba(9,10,13,.92) 18%);pointer-events:auto}

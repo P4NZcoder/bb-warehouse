@@ -51,7 +51,7 @@ function spawnBB(o,dir,speed,owner,dmg=0){let b=bbs.find(x=>!x.on);if(!b){if(bbs
 const PN=260;const pGeo=new THREE.BufferGeometry();const pPos=new Float32Array(PN*3).fill(-999),pCol=new Float32Array(PN*3),pVel=new Float32Array(PN*3),pLife=new Float32Array(PN);
 pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
 const parts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.03,vertexColors:true,transparent:true,depthWrite:false}));parts.frustumCulled=false;scene.add(parts);let pIdx=0;
-function burst(p,n,nrm,spark){for(let i=0;i<n;i++){const k=pIdx++%PN;pPos[k*3]=p.x;pPos[k*3+1]=p.y;pPos[k*3+2]=p.z;pVel[k*3]=nrm.x*rand(.5,2.5)+rand(-1.2,1.2);pVel[k*3+1]=nrm.y*rand(.5,2.5)+rand(-.5,2);pVel[k*3+2]=nrm.z*rand(.5,2.5)+rand(-1.2,1.2);pLife[k]=rand(.25,.6);const c=spark?[1,.85,.5]:[.75,.73,.7];pCol[k*3]=c[0];pCol[k*3+1]=c[1];pCol[k*3+2]=c[2]}}
+function burst(p,n,nrm,spark,col){for(let i=0;i<n;i++){const k=pIdx++%PN;pPos[k*3]=p.x;pPos[k*3+1]=p.y;pPos[k*3+2]=p.z;pVel[k*3]=nrm.x*rand(.5,2.5)+rand(-1.2,1.2);pVel[k*3+1]=nrm.y*rand(.5,2.5)+rand(-.5,2);pVel[k*3+2]=nrm.z*rand(.5,2.5)+rand(-1.2,1.2);pLife[k]=rand(.25,.6);const c=col||(spark?[1,.85,.5]:[.75,.73,.7]);pCol[k*3]=c[0];pCol[k*3+1]=c[1];pCol[k*3+2]=c[2]}}
 const puffs=[];for(let i=0;i<20;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xb8b4ac,transparent:true,opacity:0,depthWrite:false}));scene.add(s);puffs.push({s,t:1})}let puffI=0;
 function dustPuff(p){const q=puffs[puffI++%puffs.length];q.s.position.copy(p);q.t=0}
 const decals=[];const decGeo=new THREE.CircleGeometry(.02,8);const decMat=new THREE.MeshBasicMaterial({color:0x1a1814,transparent:true,opacity:.6,polygonOffset:true,polygonOffsetFactor:-4,depthWrite:false});let decI=0;
@@ -80,7 +80,8 @@ function hurtPlayer(d,from){if(!P.alive)return;MIS.dmg+=d;P.health=Math.max(0,P.
 function playerDie(){P.alive=false;state='dead';if(score>best){best=score;try{localStorage.setItem('bbw-best',best)}catch(e){}}if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{$('otext').textContent='คะแนน '+score+' · ถึงรอบ '+round+' · สถิติสูงสุด '+best+' · ได้ '+gameXP+' XP · ยศ'+RANK_NAMES[rankOf(PROG.xp)];$('over').hidden=false},900)}
 
 const aimDir=new V3(),camFwd=new V3();
-function fire(){
+function fxShotCol(){const s=SKINS[W.cfg.skin],fx=s&&s.fx;trMatP.color.setHex(fx?s.tr:0x9cff7a);bbMatP.color.setHex(fx?s.tr:0xc8ffb0);mflash.material.color.setHex(fx?s.fl:0xffd29a);vflash.color.setHex(fx?s.fl:0xfff0e0)}
+function fire(){fxShotCol();
   if(!canAct())return;
   if(anim&&animKind==='shell'){stopShell=true;return}
   if(anim&&BUSY[animKind])return;
@@ -270,7 +271,7 @@ function renderArmory(){
   const eq=$('aEquip');const lk=!gunUnlocked(pvId);eq.hidden=pvId==='g17';eq.disabled=pvId===loadout.primary||lk;eq.textContent=lk?'ปลดล็อกที่ยศ'+RANK_NAMES[UNLOCK[pvId]]:pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
   const sl=$('aSlots');sl.innerHTML='';
   for(const k in d.opts){const box=document.createElement('div');box.className='slot';const lb=document.createElement('span');lb.textContent=OPT_LABEL[k];const cs=document.createElement('div');cs.className='chips';
-    for(const val of d.opts[k]){const name=k==='skin'?SKINS[val].n:OPT_NAMES[k][val];cs.append(chip(name,loadout.guns[pvId][k]===val,()=>{loadout.guns[pvId][k]=val;saveLoadout();rebuildPreview();renderArmory()}))}
+    for(const val of d.opts[k]){const lk=k==='skin'&&!skinUnlocked(val);const name=k==='skin'?SKINS[val].n+(lk?' 🔒 ยศ'+RANK_NAMES[SKINS[val].rank]:''):OPT_NAMES[k][val];cs.append(chip(name,loadout.guns[pvId][k]===val,()=>{if(lk){$('aCls').textContent='สกิน '+SKINS[val].n+' ปลดล็อกเมื่อได้ยศ'+RANK_NAMES[SKINS[val].rank];return}loadout.guns[pvId][k]=val;saveLoadout();rebuildPreview();renderArmory()},(k==='skin'&&SKINS[val].fx?'fx':'')+(lk?' lk':'')))}
     box.append(lb,cs);sl.append(box)}
 }
 $('aEquip').addEventListener('click',()=>{if(pvId==='g17'||!gunUnlocked(pvId))return;loadout.primary=pvId;saveLoadout();renderArmory()});
@@ -480,7 +481,7 @@ function checkRound(){if(roundTimer<=0&&state==='play'&&missionCleared()){roundT
 /* ---------------- loop ---------------- */
 let last=performance.now(),menuYaw=0;
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000)||0;last=now;
+  const dt=Math.min(.05,(now-last)/1000)||0;last=now;SKIN_T.value=(now/1000)%1000;
   if(state==='play'){time+=dt;
     if(input.fire||input.firePressed){fireCd-=0;}
     fireCd-=dt;if(fireCd<=0&&(W.auto?input.fire:input.firePressed))fire();input.firePressed=false;
