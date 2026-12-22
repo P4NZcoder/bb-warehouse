@@ -1,7 +1,7 @@
 /* ---------------- missions per round, ranks + XP, hand grenades, pickups ---------------- */
 const XP_RANKS=[0,600,1500,3000,5000,8000,12000,17000,23000,30000];
 const RANK_NAMES=['พลทหาร','สิบตรี','สิบโท','สิบเอก','จ่าสิบเอก','ร้อยตรี','ร้อยโท','ร้อยเอก','พันตรี','พันเอก'];
-const UNLOCK={m4:0,mp5:1,ak:2,m870:3,vsr:4};
+const UNLOCK={m4:0,mp5:1,wasp:1,ak:2,strider:3,m870:3,vsr:4,longbow:5};
 let PROG={xp:0,own:[]};
 try{const s=JSON.parse(localStorage.getItem('bbw-prog')||'null');if(s&&typeof s.xp==='number'){PROG=s;if(!Array.isArray(PROG.own))PROG.own=[]}else{PROG.own=[loadout.primary];localStorage.setItem('bbw-prog',JSON.stringify(PROG))}}catch(e){}
 function saveProg(){try{localStorage.setItem('bbw-prog',JSON.stringify(PROG))}catch(e){}}

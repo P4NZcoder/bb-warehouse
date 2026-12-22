@@ -86,6 +86,7 @@ function fxShotCol(){const s=SKINS[W.cfg.skin],fx=s&&s.fx;trMatP.color.setHex(fx
 function fire(){if(W.kind==='knife'){knifeAttack(false);return}fxShotCol();
   if(!canAct())return;
   if(anim&&animKind==='shell'){stopShell=true;return}
+  if(anim&&animKind==='draw'&&animT>anim.dur*.55)anim=null;
   if(anim&&BUSY[animKind])return;
   if(anim&&animKind==='inspect')anim=null;
   if(W.kind==='bolt'&&!W.chambered||W.kind==='pump'&&W.needPump||cycleT>0)return;
@@ -121,7 +122,7 @@ function fire(){if(W.kind==='knife'){knifeAttack(false);return}fxShotCol();
 }
 let boltT=0,slideT=0,puffT=1,noSprint=0;
 function gunSound(w){const s=w.snd;
-  const SM={m4:'rifle',ak:'ak',mp5:'smg',vsr:'sniper',m870:'shotgun',g17:'pistol'};const r=rand(.96,1.04);
+  const SM={m4:'rifle',ak:'ak',mp5:'smg',vsr:'sniper',m870:'shotgun',g17:'pistol',strider:'rifle',wasp:'smg',longbow:'sniper'};const r=rand(.96,1.04);
   if(playS(w.suppressed?'supp':SM[w.id],w.suppressed?.9:1,r)){tn(w.suppressed?90:130,40,.08,'sine',w.suppressed?.12:.28);return}
   if(w.suppressed){nz(.08,'lowpass',1100*s.pitch,.7,.4);tn(130*s.pitch,60,.05,'sine',.14);nz(.03,'highpass',3600,.5,.07,0,null,.03);return}
   if(s.pistol){SFX.pistol();return}
@@ -264,23 +265,23 @@ function rebuildPreview(){if(pvGun){pvHold.remove(pvGun.P.root);disposeGun(pvGun
 function statRow(name,base,v){const d=document.createElement('div');d.className='stat';const sp=document.createElement('span');sp.textContent=name;const bar=document.createElement('i');const f=document.createElement('b');f.style.width=clamp(v,3,100)+'%';if(v>base+1)f.className='up';else if(v<base-1)f.className='dn';bar.append(f);const n=document.createElement('span');n.textContent=Math.round(v);d.append(sp,bar,n);return d}
 function gunStats(id){const c=loadout.guns[id],b=STATS[id].slice();const v=b.slice();
   if(c.muzzle==='comp')v[2]+=8;if(c.muzzle==='supp')v[2]+=4;if(c.under==='vgrip')v[2]+=10;if(c.under==='agrip'){v[2]+=5;v[3]+=6}if(c.stock==='tac'&&id!=='g17')v[2]+=5;
-  if(c.mag==='ext'){v[4]=Math.min(100,v[4]*1.5);v[3]-=6}if(c.optic==='scope'&&id!=='vsr')v[3]-=8;if(c.side==='laser')v[3]+=3;return{b,v}}
+  if(c.mag==='ext'){v[4]=Math.min(100,v[4]*1.5);v[3]-=6}if(c.optic==='scope'&&id!=='vsr'&&id!=='longbow')v[3]-=8;if(c.side==='laser')v[3]+=3;return{b,v}}
 function chip(label,on,fn,cls){const b=document.createElement('button');b.className='chip'+(on?' on':'')+(cls?' '+cls:'');b.textContent=label;b.addEventListener('click',fn);return b}
 function renderArmory(){
-  const g=$('aGuns');g.innerHTML='';for(const id of[...PRIMARIES,'g17'])g.append(chip(GUNS[id].short+(gunUnlocked(id)?'':' 🔒'),id===pvId,()=>{pvId=id;rebuildPreview();renderArmory()},id===loadout.primary?'eq':''));
-  const d=GUNS[pvId];$('aName').textContent=d.name;$('aCls').textContent=d.cls+(pvId==='g17'?' · ติดตัวเป็นปืนรองเสมอ':pvId===loadout.primary?' · ปืนหลักที่ใช้อยู่':'');
+  const g=$('aGuns');g.innerHTML='';for(const id of[...PRIMARIES,'g17','knife'])g.append(chip(GUNS[id].short+(gunUnlocked(id)?'':' 🔒'),id===pvId,()=>{pvId=id;rebuildPreview();renderArmory()},id===loadout.primary?'eq':''));
+  const d=GUNS[pvId];$('aName').textContent=d.name;$('aCls').textContent=d.cls+(pvId==='knife'?' · ติดตัวเสมอ กด 3 หรือ V':pvId==='g17'?' · ติดตัวเป็นปืนรองเสมอ':pvId===loadout.primary?' · ปืนหลักที่ใช้อยู่':'');
   const st=$('aStats');st.innerHTML='';const{b,v}=gunStats(pvId);STAT_NAMES.forEach((n,i)=>st.append(statRow(n,b[i],v[i])));
-  const eq=$('aEquip');const lk=!gunUnlocked(pvId);eq.hidden=pvId==='g17';eq.disabled=pvId===loadout.primary||lk;eq.textContent=lk?'ปลดล็อกที่ยศ'+RANK_NAMES[UNLOCK[pvId]]:pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
+  const eq=$('aEquip');const lk=!gunUnlocked(pvId);eq.hidden=pvId==='g17'||pvId==='knife';eq.disabled=pvId===loadout.primary||lk;eq.textContent=lk?'ปลดล็อกที่ยศ'+RANK_NAMES[UNLOCK[pvId]]:pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
   const sl=$('aSlots');sl.innerHTML='';
   for(const k in d.opts){const box=document.createElement('div');box.className='slot';const lb=document.createElement('span');lb.textContent=OPT_LABEL[k];const cs=document.createElement('div');cs.className='chips';
     for(const val of d.opts[k]){const lk=k==='skin'&&!skinUnlocked(val);const name=k==='skin'?SKINS[val].n+(lk?' 🔒 ยศ'+RANK_NAMES[SKINS[val].rank]:''):OPT_NAMES[k][val];cs.append(chip(name,loadout.guns[pvId][k]===val,()=>{if(lk){$('aCls').textContent='สกิน '+SKINS[val].n+' ปลดล็อกเมื่อได้ยศ'+RANK_NAMES[SKINS[val].rank];return}loadout.guns[pvId][k]=val;saveLoadout();rebuildPreview();renderArmory()},(k==='skin'&&SKINS[val].fx?'fx':'')+(lk?' lk':'')))}
     box.append(lb,cs);sl.append(box)}
 }
-$('aEquip').addEventListener('click',()=>{if(pvId==='g17'||!gunUnlocked(pvId))return;loadout.primary=pvId;saveLoadout();renderArmory()});
+$('aEquip').addEventListener('click',()=>{if(pvId==='g17'||pvId==='knife'||!gunUnlocked(pvId))return;loadout.primary=pvId;saveLoadout();renderArmory()});
 canvas.addEventListener('pointerdown',e=>{if(state==='armory'){pvDrag=e.clientX;pvSpin=0}});
 addEventListener('pointermove',e=>{if(state==='armory'&&pvDrag!==null){pvRot+=(e.clientX-pvDrag)*.01;pvDrag=e.clientX}});
 addEventListener('pointerup',()=>{pvDrag=null});
-function renderPreview(dt){pvRot+=pvSpin*dt*.5;pvHold.rotation.set(.12,-PI/2+Math.sin(pvRot)*.75,0);
+function renderPreview(dt){if(pvGun&&pvGun.P.tick)pvGun.P.tick(dt,performance.now()/1000);pvRot+=pvSpin*dt*.5;pvHold.rotation.set(.12,-PI/2+Math.sin(pvRot)*.75,0);
   const aw=document.querySelector('.aside').getBoundingClientRect().width;const halfW=Math.tan(15*PI/180)*1.6*pvCam.aspect;pvHold.position.set(-(aw/innerWidth)*halfW,-.01,0);
   renderer.setRenderTarget(null);renderer.clear();renderer.render(pvScene,pvCam)}
 
@@ -359,7 +360,7 @@ function updateViewmodel(dt){
   // recoil springs
   recP.step(ZERO,dt);recR.step(ZERO,dt);landP.step(ZERO,dt);
   // equip / switch
-  if(switching){tgt.set(0,-.32,.06);equipP.step(tgt,dt);_a.set(-1.1,.25,0);equipR.step(_a,dt);if(equipP.x.y<-.2){wi=pendingWeapon;W=WEAPONS[wi];mountWeapon();updAmmo();switching=0;equipP.x.set(0,0,0);equipP.v.set(0,0,0);equipR.x.set(0,0,0);equipR.v.set(0,0,0);startAnim(drawAnim(W),'draw')}}
+  if(switching){tgt.set(0,-.32,.06);equipP.step(tgt,dt);_a.set(-1.1,.25,0);equipR.step(_a,dt);if(equipP.x.y<-.2){wi=pendingWeapon;W=WEAPONS[wi];mountWeapon();updAmmo();switching=0;equipP.x.set(0,0,0);equipP.v.set(0,0,0);equipR.x.set(0,0,0);equipR.v.set(0,0,0);if(W.ammo>0){if(W.kind==='bolt')W.chambered=true;if(W.kind==='pump')W.needPump=false}stopShell=false;startAnim(drawAnim(W),'draw')}}
   else{equipP.step(ZERO,dt);equipR.step(ZERO,dt)}
   // timeline
   if(cycleT>0){cycleT-=dt;if(cycleT<=0&&!anim&&!switching){startAnim(W.kind==='bolt'?boltCycle(W):pumpCycle(W),W.kind==='bolt'?'bolt':'pump')}else if(cycleT<=0)cycleT=.05}
@@ -380,7 +381,7 @@ function updateViewmodel(dt){
   vPos.x+=shake*rand(-.002,.002);vPos.y+=shake*rand(-.002,.002);
   const lh1=1-ae;vmRoot.position.copy(vPos);vmRoot.position.x+=leanT*.012*lh1;vmRoot.rotation.set(vRot.x,vRot.y,vRot.z-leanT*.09*lh1,'YXZ');vmCam.rotation.z=leanT*.11*ae;
   // parts
-  const Pp=W2.P;
+  const Pp=W2.P;if(Pp.tick)Pp.tick(dt,time);
   if(Pp.dust){boltT=Math.max(0,boltT-dt);Pp.bolt.position.z=-.006+(boltT>0?Math.sin((1-boltT/.05)*PI)*.02:0)}
   if(Pp.ch)Pp.ch.position.copy(Pp.chRest).addScaledVector(Pp.chAxis,ch);
   if(Pp.slide){slideT=Math.max(0,slideT-dt);const blow=slideT>0?Math.sin((1-slideT/.07)*PI)*.034:0;Pp.slide.position.z=Math.max(blow,sl)}

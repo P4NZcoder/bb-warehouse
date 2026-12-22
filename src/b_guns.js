@@ -502,8 +502,8 @@ function reticleTex(kind,col){const k=kind+'|'+col;if(RETC[k])return RETC[k];con
   if(kind==='circlecross'){dot(4);ring(32);for(const[s1,s2]of[[1,0],[-1,0],[0,1],[0,-1]])ln(C+s1*22,C+s2*22,C+s1*50,C+s2*50)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return RETC[k]=t}
 /* ---------------- gun definitions ---------------- */
-const OPT_LABEL={reticle:'เป้าเรดดอท',rcol:'สีเป้า',optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
-const OPT_NAMES={reticle:{dot:'จุด',cross:'กากบาท',circle:'วงกลม',circlecross:'วงกลม+กากบาท'},rcol:{red:'แดง',green:'เขียว'},optic:{none:'ศูนย์เหล็ก',reflex:'เรดดอทเปิด (รีเฟล็กซ์)',reddot:'เรดดอทท่อ',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
+const OPT_LABEL={kstyle:'ทรงมีด',reticle:'เป้าเรดดอท',rcol:'สีเป้า',optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
+const OPT_NAMES={kstyle:{combat:'คอมแบท',fang:'เขี้ยวโค้ง',tanto:'ทันโตะ'},reticle:{dot:'จุด',cross:'กากบาท',circle:'วงกลม',circlecross:'วงกลม+กากบาท'},rcol:{red:'แดง',green:'เขียว'},optic:{none:'ศูนย์เหล็ก',reflex:'เรดดอทเปิด (รีเฟล็กซ์)',reddot:'เรดดอทท่อ',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
 const GUNS={
  m4:{name:'M4 Carbine',short:'M4',cls:'ปืนไรเฟิล',build:buildM4,auto:true,rate:.085,mag:30,magExt:60,reserve:210,dmg:34,speed:78,spread:.022,adsSpread:.003,pellets:1,
   hip:new V3(.11,-.1,-.3),hipR:E(0,.035,0),sprint:new V3(.04,-.14,-.2),sprintR:E(-.38,.78,.28),adsFov:58,swayK:90,swayD:11,mass:1,
@@ -530,14 +530,30 @@ const GUNS={
   recoil:{z:.05,y:.012,rx:.075,ry:.02,rz:.03,cam:.018,climb:.005},rh:{p:new V3(0,-.055,.074),r:E(-.3,0,0),e:new V3(.17,-.24,.35),s:new V3(.22,-.36,.48)},lhE:new V3(-.2,-.26,-.06),lhS:new V3(-.34,-.4,.36),
   snd:{f:1300,low:350,pitch:.8},opts:{optic:['none','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','breach'],side:['none','laser','light'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo','wood']},
   def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'tac',skin:'black'}},
+ strider:{name:'Strider VX-9',short:'VX-9',cls:'ปืนไรเฟิล',build:buildStrider,auto:true,rate:.09,mag:30,magExt:50,reserve:210,dmg:36,speed:82,spread:.02,adsSpread:.0028,pellets:1,
+  hip:new V3(.105,-.1,-.3),hipR:E(0,.035,0),sprint:new V3(.04,-.14,-.2),sprintR:E(-.38,.78,.28),adsFov:58,swayK:95,swayD:11,mass:.95,
+  recoil:{z:.026,y:.004,rx:.03,ry:.009,rz:.018,cam:.006,climb:.003},rh:{p:new V3(0,-.058,.07),r:E(-.3,0,0),e:new V3(.16,-.24,.34),s:new V3(.22,-.36,.46)},lhE:new V3(-.2,-.24,-.06),lhS:new V3(-.34,-.4,.36),
+  snd:{f:2300,low:650,pitch:1},opts:{optic:['none','reflex','reddot','holo','scope'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo']},
+  def:{optic:'reflex',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'black',reticle:'circle',rcol:'red'}},
+ wasp:{name:'Wasp K7',short:'K7',cls:'ปืนกลมือ',build:buildWasp,auto:true,rate:.06,mag:32,magExt:50,reserve:256,dmg:24,speed:70,spread:.021,adsSpread:.005,pellets:1,
+  hip:new V3(.1,-.1,-.28),hipR:E(0,.04,0),sprint:new V3(.04,-.15,-.2),sprintR:E(-.45,.7,.3),adsFov:63,swayK:130,swayD:12,mass:.7,
+  recoil:{z:.018,y:.003,rx:.019,ry:.009,rz:.014,cam:.004,climb:.0022},rh:{p:new V3(0,-.055,.064),r:E(-.25,0,0),e:new V3(.16,-.24,.32),s:new V3(.22,-.36,.45)},lhE:new V3(-.19,-.27,-.02),lhS:new V3(-.33,-.4,.36),
+  snd:{f:2900,low:850,pitch:1.2},opts:{optic:['none','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','comp','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan','camo']},
+  def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'gray'}},
+ longbow:{name:'Longbow HX',short:'HX',cls:'ปืนสไนเปอร์',build:buildLongbow,auto:false,rate:.1,mag:5,magExt:10,reserve:40,dmg:150,speed:125,spread:.07,adsSpread:.0003,pellets:1,
+  hip:new V3(.11,-.105,-.32),hipR:E(0,.035,0),sprint:new V3(.04,-.15,-.22),sprintR:E(-.4,.8,.25),adsFov:55,swayK:60,swayD:9,mass:1.5,
+  recoil:{z:.065,y:.014,rx:.09,ry:.024,rz:.035,cam:.03,climb:.008},rh:{p:new V3(0,-.044,.08),r:E(-.5,0,0),e:new V3(.17,-.25,.36),s:new V3(.22,-.37,.49)},lhE:new V3(-.2,-.28,-.06),lhS:new V3(-.34,-.42,.36),
+  snd:{f:1300,low:330,pitch:.6,spring:true},opts:{optic:['scope','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan','camo']},
+  def:{optic:'scope',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'gray'}},
+ knife:{name:'มีดประจำตัว',short:'มีด',cls:'มีด',build:null,opts:{kstyle:['combat','fang','tanto'],skin:['black','fde','od','gray','tan']},def:{kstyle:'combat',skin:'black'}},
  g17:{name:'G17 Style Pistol',short:'G17',cls:'ปืนพก',build:buildG17,auto:false,rate:.1,mag:17,magExt:33,reserve:85,dmg:34,speed:72,spread:.018,adsSpread:.004,pellets:1,
   hip:new V3(.085,-.1,-.36),hipR:E(.02,.05,0),sprint:new V3(.03,-.19,-.26),sprintR:E(-.75,.35,.15),adsFov:62,swayK:150,swayD:13,mass:.6,
   recoil:{z:.034,y:.008,rx:.11,ry:.015,rz:.03,cam:.012,climb:.005},rh:{p:new V3(0,-.045,.017),r:E(-.38,0,0),e:new V3(.11,-.19,.3),s:new V3(.22,-.34,.56)},lhE:new V3(-.13,-.2,.28),lhS:new V3(-.24,-.34,.54),
   snd:{f:1900,low:600,pitch:1,pistol:true},opts:{muzzle:['tip','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan']},
   def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'black'}},
 };
-const PRIMARIES=['m4','ak','mp5','vsr','m870'];
-const STATS={m4:[34,82,62,70,40],ak:[38,70,48,60,40],mp5:[26,95,80,85,45],vsr:[100,12,25,35,15],m870:[80,18,30,55,8],g17:[34,40,70,95,25]};
+const PRIMARIES=['m4','ak','mp5','vsr','m870','strider','wasp','longbow'];
+const STATS={strider:[36,78,66,70,40],wasp:[24,100,78,92,48],longbow:[100,8,18,25,8],knife:[60,55,100,100,0],m4:[34,82,62,70,40],ak:[38,70,48,60,40],mp5:[26,95,80,85,45],vsr:[100,12,25,35,15],m870:[80,18,30,55,8],g17:[34,40,70,95,25]};
 const STAT_NAMES=['พลังยิง','อัตรายิง','คุมแรงถีบ','ความคล่อง','กระสุน'];
 let loadout={primary:'m4',guns:{}};try{const L=JSON.parse(localStorage.getItem('bbw-loadout')||'null');if(L&&GUNS[L.primary])loadout=L}catch(e){}
 if(!loadout.rfx){loadout.rfx=1;if(loadout.guns.m4&&loadout.guns.m4.optic==='reddot')loadout.guns.m4.optic='reflex'}
@@ -550,7 +566,7 @@ function clearSightLine(P,opt,pre){const R=P.root;R.updateMatrixWorld(true);cons
   R.traverse(o=>{if(!o.isMesh||!pre.has(o)||!o.visible)return;bb.setFromObject(o);const h=bb.max.y-bb.min.y,d=bb.max.z-bb.min.z;
     if(bb.min.x<.005&&bb.max.x>-.005&&bb.min.y<sy+.004&&bb.max.y>sy-.005&&bb.max.z<opt.eyeZ-.03&&h<.07&&d<.09)o.visible=false})}
 // build a complete weapon (model + stats) from its loadout
-function buildWeapon(id){
+function buildWeapon(id){if(id==='knife')return buildKnife();
   const d=GUNS[id],cfg=loadout.guns[id],m=skinMats(cfg.skin);
   const gm=typeof settings==='undefined'?'real':settings.gunModel;const P=gm==='code'?d.build(cfg,m):(gm!=='glb'&&typeof REALDATA!=='undefined'&&REALDATA[id])?buildReal(id,cfg,m):(typeof GLBDATA!=='undefined'&&GLBDATA[id])?buildGLB(id,cfg,m):d.build(cfg,m);
   P.cfg=cfg;const pre=new Set();P.root.traverse(o=>pre.add(o));const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
@@ -558,6 +574,7 @@ function buildWeapon(id){
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
   if(P.buis&&opt){P.buis[0].rotation.x=PI*.5;P.buis[0].position.y-=.004;P.buis[1].rotation.x=-PI*.5;P.buis[1].position.y-=.004}
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);
+  addSkinKit(P,cfg.skin,m,opt?opt.sightY:(P.ironY||P.railTop+.03));
   applySkinFx(P.root,cfg.skin);
   P.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false}});
   const sightY=opt?opt.sightY:P.ironY,eyeZ=opt?opt.eyeZ:P.ironEyeZ;

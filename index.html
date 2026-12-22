@@ -1039,8 +1039,8 @@ function reticleTex(kind,col){const k=kind+'|'+col;if(RETC[k])return RETC[k];con
   if(kind==='circlecross'){dot(4);ring(32);for(const[s1,s2]of[[1,0],[-1,0],[0,1],[0,-1]])ln(C+s1*22,C+s2*22,C+s1*50,C+s2*50)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return RETC[k]=t}
 /* ---------------- gun definitions ---------------- */
-const OPT_LABEL={reticle:'เป้าเรดดอท',rcol:'สีเป้า',optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
-const OPT_NAMES={reticle:{dot:'จุด',cross:'กากบาท',circle:'วงกลม',circlecross:'วงกลม+กากบาท'},rcol:{red:'แดง',green:'เขียว'},optic:{none:'ศูนย์เหล็ก',reflex:'เรดดอทเปิด (รีเฟล็กซ์)',reddot:'เรดดอทท่อ',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
+const OPT_LABEL={kstyle:'ทรงมีด',reticle:'เป้าเรดดอท',rcol:'สีเป้า',optic:'ศูนย์เล็ง',muzzle:'ปากลำกล้อง',under:'กริปหน้า',side:'ไฟ / เลเซอร์',mag:'แม็กกาซีน',stock:'พานท้าย',skin:'สีปืน'};
+const OPT_NAMES={kstyle:{combat:'คอมแบท',fang:'เขี้ยวโค้ง',tanto:'ทันโตะ'},reticle:{dot:'จุด',cross:'กากบาท',circle:'วงกลม',circlecross:'วงกลม+กากบาท'},rcol:{red:'แดง',green:'เขียว'},optic:{none:'ศูนย์เหล็ก',reflex:'เรดดอทเปิด (รีเฟล็กซ์)',reddot:'เรดดอทท่อ',holo:'โฮโลกราฟิก',scope:'กล้อง 4x'},muzzle:{tip:'ปลายส้มมาตรฐาน',comp:'คอมเพนเซเตอร์',supp:'ท่อเก็บเสียง',breach:'หัวบรีชเชอร์'},under:{none:'ไม่ใส่',vgrip:'กริปตั้ง',agrip:'กริปเฉียง'},side:{none:'ไม่ใส่',laser:'เลเซอร์',light:'ไฟฉาย'},mag:{std:'มาตรฐาน',ext:'แม็กยาว'},stock:{std:'มาตรฐาน',tac:'แทคติคอล'}};
 const GUNS={
  m4:{name:'M4 Carbine',short:'M4',cls:'ปืนไรเฟิล',build:buildM4,auto:true,rate:.085,mag:30,magExt:60,reserve:210,dmg:34,speed:78,spread:.022,adsSpread:.003,pellets:1,
   hip:new V3(.11,-.1,-.3),hipR:E(0,.035,0),sprint:new V3(.04,-.14,-.2),sprintR:E(-.38,.78,.28),adsFov:58,swayK:90,swayD:11,mass:1,
@@ -1067,14 +1067,30 @@ const GUNS={
   recoil:{z:.05,y:.012,rx:.075,ry:.02,rz:.03,cam:.018,climb:.005},rh:{p:new V3(0,-.055,.074),r:E(-.3,0,0),e:new V3(.17,-.24,.35),s:new V3(.22,-.36,.48)},lhE:new V3(-.2,-.26,-.06),lhS:new V3(-.34,-.4,.36),
   snd:{f:1300,low:350,pitch:.8},opts:{optic:['none','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','breach'],side:['none','laser','light'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo','wood']},
   def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'tac',skin:'black'}},
+ strider:{name:'Strider VX-9',short:'VX-9',cls:'ปืนไรเฟิล',build:buildStrider,auto:true,rate:.09,mag:30,magExt:50,reserve:210,dmg:36,speed:82,spread:.02,adsSpread:.0028,pellets:1,
+  hip:new V3(.105,-.1,-.3),hipR:E(0,.035,0),sprint:new V3(.04,-.14,-.2),sprintR:E(-.38,.78,.28),adsFov:58,swayK:95,swayD:11,mass:.95,
+  recoil:{z:.026,y:.004,rx:.03,ry:.009,rz:.018,cam:.006,climb:.003},rh:{p:new V3(0,-.058,.07),r:E(-.3,0,0),e:new V3(.16,-.24,.34),s:new V3(.22,-.36,.46)},lhE:new V3(-.2,-.24,-.06),lhS:new V3(-.34,-.4,.36),
+  snd:{f:2300,low:650,pitch:1},opts:{optic:['none','reflex','reddot','holo','scope'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','comp','supp'],under:['none','vgrip','agrip'],side:['none','laser','light'],mag:['std','ext'],stock:['std','tac'],skin:['black','fde','od','gray','tan','camo']},
+  def:{optic:'reflex',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'black',reticle:'circle',rcol:'red'}},
+ wasp:{name:'Wasp K7',short:'K7',cls:'ปืนกลมือ',build:buildWasp,auto:true,rate:.06,mag:32,magExt:50,reserve:256,dmg:24,speed:70,spread:.021,adsSpread:.005,pellets:1,
+  hip:new V3(.1,-.1,-.28),hipR:E(0,.04,0),sprint:new V3(.04,-.15,-.2),sprintR:E(-.45,.7,.3),adsFov:63,swayK:130,swayD:12,mass:.7,
+  recoil:{z:.018,y:.003,rx:.019,ry:.009,rz:.014,cam:.004,climb:.0022},rh:{p:new V3(0,-.055,.064),r:E(-.25,0,0),e:new V3(.16,-.24,.32),s:new V3(.22,-.36,.45)},lhE:new V3(-.19,-.27,-.02),lhS:new V3(-.33,-.4,.36),
+  snd:{f:2900,low:850,pitch:1.2},opts:{optic:['none','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','comp','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan','camo']},
+  def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'gray'}},
+ longbow:{name:'Longbow HX',short:'HX',cls:'ปืนสไนเปอร์',build:buildLongbow,auto:false,rate:.1,mag:5,magExt:10,reserve:40,dmg:150,speed:125,spread:.07,adsSpread:.0003,pellets:1,
+  hip:new V3(.11,-.105,-.32),hipR:E(0,.035,0),sprint:new V3(.04,-.15,-.22),sprintR:E(-.4,.8,.25),adsFov:55,swayK:60,swayD:9,mass:1.5,
+  recoil:{z:.065,y:.014,rx:.09,ry:.024,rz:.035,cam:.03,climb:.008},rh:{p:new V3(0,-.044,.08),r:E(-.5,0,0),e:new V3(.17,-.25,.36),s:new V3(.22,-.37,.49)},lhE:new V3(-.2,-.28,-.06),lhS:new V3(-.34,-.42,.36),
+  snd:{f:1300,low:330,pitch:.6,spring:true},opts:{optic:['scope','reflex','reddot','holo'],reticle:['dot','cross','circle','circlecross'],rcol:['red','green'],muzzle:['tip','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan','camo']},
+  def:{optic:'scope',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'gray'}},
+ knife:{name:'มีดประจำตัว',short:'มีด',cls:'มีด',build:null,opts:{kstyle:['combat','fang','tanto'],skin:['black','fde','od','gray','tan']},def:{kstyle:'combat',skin:'black'}},
  g17:{name:'G17 Style Pistol',short:'G17',cls:'ปืนพก',build:buildG17,auto:false,rate:.1,mag:17,magExt:33,reserve:85,dmg:34,speed:72,spread:.018,adsSpread:.004,pellets:1,
   hip:new V3(.085,-.1,-.36),hipR:E(.02,.05,0),sprint:new V3(.03,-.19,-.26),sprintR:E(-.75,.35,.15),adsFov:62,swayK:150,swayD:13,mass:.6,
   recoil:{z:.034,y:.008,rx:.11,ry:.015,rz:.03,cam:.012,climb:.005},rh:{p:new V3(0,-.045,.017),r:E(-.38,0,0),e:new V3(.11,-.19,.3),s:new V3(.22,-.34,.56)},lhE:new V3(-.13,-.2,.28),lhS:new V3(-.24,-.34,.54),
   snd:{f:1900,low:600,pitch:1,pistol:true},opts:{muzzle:['tip','supp'],side:['none','laser','light'],mag:['std','ext'],skin:['black','fde','od','gray','tan']},
   def:{optic:'none',muzzle:'tip',under:'none',side:'none',mag:'std',stock:'std',skin:'black'}},
 };
-const PRIMARIES=['m4','ak','mp5','vsr','m870'];
-const STATS={m4:[34,82,62,70,40],ak:[38,70,48,60,40],mp5:[26,95,80,85,45],vsr:[100,12,25,35,15],m870:[80,18,30,55,8],g17:[34,40,70,95,25]};
+const PRIMARIES=['m4','ak','mp5','vsr','m870','strider','wasp','longbow'];
+const STATS={strider:[36,78,66,70,40],wasp:[24,100,78,92,48],longbow:[100,8,18,25,8],knife:[60,55,100,100,0],m4:[34,82,62,70,40],ak:[38,70,48,60,40],mp5:[26,95,80,85,45],vsr:[100,12,25,35,15],m870:[80,18,30,55,8],g17:[34,40,70,95,25]};
 const STAT_NAMES=['พลังยิง','อัตรายิง','คุมแรงถีบ','ความคล่อง','กระสุน'];
 let loadout={primary:'m4',guns:{}};try{const L=JSON.parse(localStorage.getItem('bbw-loadout')||'null');if(L&&GUNS[L.primary])loadout=L}catch(e){}
 if(!loadout.rfx){loadout.rfx=1;if(loadout.guns.m4&&loadout.guns.m4.optic==='reddot')loadout.guns.m4.optic='reflex'}
@@ -1087,7 +1103,7 @@ function clearSightLine(P,opt,pre){const R=P.root;R.updateMatrixWorld(true);cons
   R.traverse(o=>{if(!o.isMesh||!pre.has(o)||!o.visible)return;bb.setFromObject(o);const h=bb.max.y-bb.min.y,d=bb.max.z-bb.min.z;
     if(bb.min.x<.005&&bb.max.x>-.005&&bb.min.y<sy+.004&&bb.max.y>sy-.005&&bb.max.z<opt.eyeZ-.03&&h<.07&&d<.09)o.visible=false})}
 // build a complete weapon (model + stats) from its loadout
-function buildWeapon(id){
+function buildWeapon(id){if(id==='knife')return buildKnife();
   const d=GUNS[id],cfg=loadout.guns[id],m=skinMats(cfg.skin);
   const gm=typeof settings==='undefined'?'real':settings.gunModel;const P=gm==='code'?d.build(cfg,m):(gm!=='glb'&&typeof REALDATA!=='undefined'&&REALDATA[id])?buildReal(id,cfg,m):(typeof GLBDATA!=='undefined'&&GLBDATA[id])?buildGLB(id,cfg,m):d.build(cfg,m);
   P.cfg=cfg;const pre=new Set();P.root.traverse(o=>pre.add(o));const opt=P.railTop!=null&&cfg.optic&&cfg.optic!=='none'?addOptic(P,cfg.optic,m):null;
@@ -1095,6 +1111,7 @@ function buildWeapon(id){
   if(P.iron)P.iron.visible=!opt;if(P.ironDown)P.ironDown.visible=!!opt;
   if(P.buis&&opt){P.buis[0].rotation.x=PI*.5;P.buis[0].position.y-=.004;P.buis[1].rotation.x=-PI*.5;P.buis[1].position.y-=.004}
   addMuzzle(P,cfg.muzzle,m,id);addUnder(P,cfg.under,m);addSide(P,cfg.side,m);
+  addSkinKit(P,cfg.skin,m,opt?opt.sightY:(P.ironY||P.railTop+.03));
   applySkinFx(P.root,cfg.skin);
   P.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false}});
   const sightY=opt?opt.sightY:P.ironY,eyeZ=opt?opt.eyeZ:P.ironEyeZ;
@@ -1131,6 +1148,136 @@ const rightHand=makeHand(1),leftHand=makeHand(-1),rArm=makeArm(),lArm=makeArm();
 vmRoot.add(rArm.g,lArm.g);
 // shell & held items
 const shellMesh=new THREE.Group();{Cy(.0095,.05,MAT.shell,0,0,0,shellMesh,12);Cy(.0098,.012,MAT.brass,0,-.024,0,shellMesh,12)}
+/* ---------------- original "future tactical" weapons (own designs, built in code) ---------------- */
+// Strider VX-9: sleek tactical rifle with an angular slab receiver, long hex shroud and skeleton stock
+function buildStrider(cfg,m){
+  const R=new THREE.Group(),P={root:R,kind:'mag',charge:'hk'};
+  CSZ([[-.017,.006],[.017,.006],[.019,.03],[.015,.052],[.009,.06],[-.009,.06],[-.015,.052],[-.019,.03]],.3,m.metal,R,0,-.05,.0015);
+  for(const s of[-1,1]){B(.002,.005,.2,m.blk,s*.0186,.036,-.06,R,0,0,0,.0005);B(.0016,.016,.05,m.m2,s*.0186,.018,.04,R,0,0,0,.0004)}
+  B(.03,.05,.008,m.m2,0,.031,.1,R,0,0,0,.002);for(const z of[-.15,.06])screw(R,m,.0178,.014,z,.0022),screw(R,m,-.0178,.014,z,.0022);
+  // long hex shroud with vent cuts
+  CSZ([[-.021,-.004],[.021,-.004],[.024,.02],[.019,.05],[-.019,.05],[-.024,.02]],.26,m.furn,R,0,-.33,.003);
+  for(let i=0;i<6;i++)for(const s of[-1,1])B(.0015,.016,.022,m.blk,s*.0236,.022,-.235-i*.032,R,0,0,0,.0004);
+  B(.044,.004,.012,m.m2,0,-.006,-.205,R);B(.044,.004,.012,m.m2,0,-.006,-.455,R);
+  // barrel + hex brake
+  Cz(.0085,.0085,.08,m.m2,0,.028,-.49,R,14);Cz(.013,.0115,.045,m.metal,0,.028,-.535,R,6);for(const s of[-1,1])B(.003,.008,.016,m.blk,s*.0115,.028,-.535,R);
+  P.muzzleBase=new V3(0,.028,-.558);P.tipLen=.02;P.tipR=.011;
+  // full length top rail + low iron sights
+  rail(R,m.metal,.06,-.15,.34);
+  P.iron=new THREE.Group();R.add(P.iron);
+  B(.018,.01,.016,m.metal,0,.076,.07,P.iron);for(const s of[-1,1])B(.005,.012,.01,m.metal,s*.0065,.086,.07,P.iron);
+  B(.014,.008,.014,m.metal,0,.075,-.42,P.iron);B(.0024,.016,.003,m.metal,0,.086,-.42,P.iron);for(const s of[-1,1])B(.003,.012,.01,m.metal,s*.0075,.082,-.42,P.iron);
+  P.ironY=.0945;P.ironEyeZ=.07+.12;P.railTop=.071;P.opticZ=-.08;
+  // front charging handle (left)
+  P.ch=new THREE.Group();P.ch.position.set(-.02,.05,-.27);P.chRest=P.ch.position.clone();P.chAxis=new V3(0,0,1);R.add(P.ch);B(.016,.006,.01,m.metal,-.007,0,0,P.ch);Cy(.005,.014,m.metal,-.016,.004,0,P.ch,8);
+  B(.002,.006,.1,m.blk,-.0222,.05,-.27,R);
+  // lower: angular trigger housing, raked grip
+  PF([[-.04,.008],[.092,.008],[.094,-.03],[.05,-.034],[-.03,-.034],[-.04,-.026]],.032,m.furn,R,0,.0025,[[[-.028,-.008],[.038,-.008],[.04,-.012],[.04,-.028],[-.022,-.028]]]);
+  PF([[.05,-.03],[.09,-.028],['q',.1,-.07,.106,-.112],[.096,-.12],[.072,-.122],[.064,-.11],['q',.058,-.07,.05,-.03]],.03,m.grip,R,0,.003);
+  PF([[-.004,-.009],[.006,-.009],['q',.006,-.022,-.002,-.027],[-.006,-.026],['q',.0,-.02,-.004,-.009]],.005,m.m2,R,0,.0008);
+  B(.03,.05,.045,m.metal,0,-.004,-.085,R,0,0,0,.003);B(.012,.006,.016,m.metal,0,-.03,-.058,R);
+  // skeleton stock
+  if(cfg.stock==='tac'){PF([[.1,.055],[.29,.05],[.3,-.06],[.28,-.066],[.18,-.03],[.1,-.006]],.034,m.furn,R,0,.004,[[[.15,.036],[.255,.032],[.265,-.022],[.2,-.012],[.15,.004]]]);B(.04,.115,.012,m.rub,0,-.006,.303,R,0,0,0,.004)}
+  else{PF([[.1,.05],[.27,.048],[.28,-.05],[.26,-.056],[.17,-.022],[.1,-.004]],.032,m.furn,R,0,.004,[[[.14,.032],[.235,.03],[.245,-.018],[.18,-.008]]]);B(.038,.1,.012,m.rub,0,-.004,.283,R,0,0,0,.004)}
+  P.side=new V3(.026,.022,-.3);P.under=new V3(0,-.006,-.3);
+  P.magSeat=new V3(0,-.028,-.085);P.magGrab=new V3(0,-.075,-.09);
+  P.mag=new THREE.Group();P.mag.position.copy(P.magSeat);R.add(P.mag);
+  {const k=cfg.mag==='ext'?1.35:1;stdMagPF(P.mag,m,k,[-.018,.018],[[.012,-.09],[-.002,-.175],[-.04,-.17],[-.026,-.085]],.022);B(.026,.008,.044,m.poly,0,-.172*k,-.022*k,P.mag,.12,0,0,.003)}
+  P.H=new V3(0,.018,-.29);P.HR=E(PI/2,.75,0);P.Hs=1.12;
+  return P}
+
+// Wasp K7: compact SMG, boxy receiver with a swept nose and an integrated angled fore-grip
+function buildWasp(cfg,m){
+  const R=new THREE.Group(),P={root:R,kind:'mag',charge:'hk'};
+  CSZ([[-.019,.0],[.019,.0],[.021,.04],[.016,.058],[-.016,.058],[-.021,.04]],.24,m.metal,R,0,-.07,.003);
+  PF([[-.19,.058],[-.25,.05],[-.29,.03],[-.29,.0],[-.19,-.012]],.04,m.furn,R,0,.004);// swept nose
+  for(const s of[-1,1]){B(.002,.012,.1,m.blk,s*.0206,.03,-.09,R,0,0,0,.0006);B(.0016,.03,.012,m.m2,s*.0206,.026,.03,R,0,0,0,.0005)}
+  Cz(.008,.008,.05,m.m2,0,.022,-.31,R,12);Cz(.012,.012,.02,m.metal,0,.022,-.33,R,8);
+  P.muzzleBase=new V3(0,.022,-.34);P.tipLen=.02;P.tipR=.011;
+  rail(R,m.metal,.058,-.08,.2);
+  P.iron=new THREE.Group();R.add(P.iron);
+  B(.016,.009,.014,m.metal,0,.0715,.02,P.iron);for(const s of[-1,1])B(.0045,.01,.01,m.metal,s*.006,.08,.02,P.iron);
+  B(.012,.008,.012,m.metal,0,.0715,-.17,P.iron);B(.0022,.013,.003,m.metal,0,.081,-.17,P.iron);
+  P.ironY=.0865;P.ironEyeZ=.02+.13;P.railTop=.069;P.opticZ=-.07;
+  P.ch=new THREE.Group();P.ch.position.set(-.022,.045,-.15);P.chRest=P.ch.position.clone();P.chAxis=new V3(0,0,1);R.add(P.ch);B(.014,.006,.01,m.metal,-.006,0,0,P.ch);Cy(.005,.012,m.metal,-.014,.004,0,P.ch,8);
+  // integrated angled fore-grip
+  PF([[-.2,-.01],[-.165,-.01],[-.17,-.075],[-.185,-.08],[-.205,-.07]],.026,m.grip,R,0,.004);
+  P.Hpose={p:new V3(0,-.044,-.185),r:E(-.25,0,0),s:1,e:new V3(-.2,-.32,.0)};
+  // trigger housing + grip + magwell (mag ahead of the grip)
+  PF([[-.04,.006],[.08,.006],[.082,-.028],[.04,-.032],[-.03,-.032],[-.04,-.024]],.032,m.furn,R,0,.0025,[[[-.026,-.008],[.034,-.008],[.036,-.012],[.036,-.026],[-.02,-.026]]]);
+  PF([[.044,-.028],[.08,-.026],['q',.09,-.07,.094,-.108],[.084,-.116],[.062,-.118],[.056,-.106],['q',.05,-.07,.044,-.028]],.03,m.grip,R,0,.003);
+  PF([[-.004,-.009],[.006,-.009],['q',.006,-.022,-.002,-.027],[-.006,-.026],['q',.0,-.02,-.004,-.009]],.005,m.m2,R,0,.0008);
+  B(.03,.045,.042,m.metal,0,-.006,-.085,R,0,0,0,.003);
+  // folding wire stock
+  for(const s of[-1,1])Cz(.0035,.0035,.2,m.m2,s*.016,.03,.165,R,8);B(.045,.08,.012,m.rub,0,.0,.265,R,0,0,0,.004);B(.04,.024,.03,m.metal,0,.03,.062,R);
+  P.side=new V3(.024,.03,-.23);P.under=null;
+  P.magSeat=new V3(0,-.028,-.085);P.magGrab=new V3(0,-.07,-.088);
+  P.mag=new THREE.Group();P.mag.position.copy(P.magSeat);R.add(P.mag);
+  {const k=cfg.mag==='ext'?1.45:1;stdMagPF(P.mag,m,k,[-.016,.016],[[.016,-.075],[.004,-.14],[-.028,-.138],[-.022,-.072]],.02);B(.024,.007,.036,m.poly,0,-.138*k,-.012*k,P.mag,.1,0,0,.003)}
+  P.H=new V3(0,-.044,-.185);P.HR=E(-.25,0,0);P.Hs=1;
+  return P}
+
+// Longbow HX: heavy bolt sniper with thumbhole stock, fluted heavy barrel and a big ported brake
+function buildLongbow(cfg,m){
+  const R=new THREE.Group(),P={root:R,kind:'bolt',charge:'bolt'};
+  PF([[-.4,.03],[-.12,.032],[.08,.032],[.12,.022],[.18,.06],[.36,.066],[.375,.058],[.378,-.1],[.36,-.106],['q',.27,-.09,.2,-.06],[.13,-.11],[.09,-.11],['q',.066,-.064,.05,-.034],[.0,-.03],[-.28,-.026],[-.4,-.016]],.046,m.furn,R,0,.005,[[[.15,-.01],[.2,.012],[.25,-.02],[.22,-.055],[.17,-.04]]]);
+  B(.048,.16,.016,m.rub,0,-.02,.386,R,0,0,0,.005);
+  Cz(.018,.018,.2,m.metal,0,.042,-.005,R,6);B(.002,.016,.05,m.blk,.018,.046,.01,R);
+  P.bolt=new THREE.Group();P.bolt.position.set(0,.042,.065);R.add(P.bolt);Cz(.013,.013,.09,m.bolt,0,0,.04,P.bolt,14);B(.032,.007,.007,m.bolt,.018,-.006,.05,P.bolt,0,0,-.35);const kn=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.012,8),m.metal);kn.rotation.z=PI/2;kn.position.set(.036,-.013,.05);P.bolt.add(kn);
+  P.boltRest=P.bolt.position.clone();
+  Cz(.0155,.013,.6,m.metal,0,.042,-.4,R,16);for(let i=0;i<6;i++){const a=i/6*PI*2;B(.003,.003,.4,m.blk,Math.cos(a)*.0145,.042+Math.sin(a)*.0145,-.43,R,0,0,0,.0006)}
+  // ported brake
+  B(.034,.03,.06,m.metal,0,.042,-.73,R,0,0,0,.004);for(let i=0;i<3;i++)for(const s of[-1,1])B(.004,.018,.008,m.blk,s*.0168,.042,-.712-i*.016,R,0,0,0,.0006);
+  P.muzzleBase=new V3(0,.042,-.762);P.tipLen=.02;P.tipR=.0125;
+  // folded bipod
+  for(const s of[-1,1])Cz(.004,.004,.16,m.m2,s*.012,-.022,-.33,R,8);B(.03,.012,.02,m.metal,0,-.02,-.25,R);
+  B(.012,.004,.06,m.metal,0,-.032,.03,R);B(.012,.022,.004,m.metal,0,-.022,.062,R);B(.005,.02,.006,m.m2,0,-.02,.022,R,.3);
+  rail(R,m.metal,.06,-.02,.2);
+  P.railTop=.071;P.opticZ=-.02;P.ironY=null;
+  P.side=new V3(.025,.002,-.3);P.under=null;
+  P.magSeat=new V3(0,-.03,-.035);P.magGrab=new V3(0,-.068,-.035);
+  P.mag=new THREE.Group();P.mag.position.copy(P.magSeat);R.add(P.mag);B(.034,cfg.mag==='ext'?.05:.034,.075,m.mag,0,cfg.mag==='ext'?-.014:-.006,0,P.mag);
+  P.H=new V3(0,-.03,-.3);P.HR=E(PI/2,.9,0);P.Hs=1.15;
+  return P}
+
+/* ---------------- shape-changing skin kits: each FX skin adds its own sculpted parts ---------------- */
+const KIT_GLOW={};
+function kitGlow(c){return KIT_GLOW[c]||(KIT_GLOW[c]=new THREE.MeshBasicMaterial({color:c,toneMapped:false}))}
+function kitCone(r,h,seg,mat,par,x,y,z,rx,ry,rz){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);par.add(m);return m}
+function kitShard(len,w,mat,par,x,y,z,rx,ry,rz){const g=new THREE.OctahedronGeometry(1,0);g.scale(w,len/2,w*.7);const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);par.add(m);return m}
+function addSkinKit(P,sk,m,sightY){const SK=SKINS[sk];if(!SK||!SK.fx||P.kind==='knife')return;
+  const R=P.root,kit=new THREE.Group();R.add(kit);P.kit=kit;R.updateMatrixWorld(true);
+  const bb=new THREE.Box3();R.children.forEach(c=>{if(c!==kit&&c!==P.muzzle)bb.expandByObject(c)});
+  const mz=P.muzzle?P.muzzle.position:P.muzzleBase,yb=P.muzzleBase.y,zf=mz.z,zr=bb.max.z,yl=yb-(P.kind==='bolt'?.085:P.kind==='pistol'?.06:.055);
+  const pistol=P.kind==='pistol',hz=P.H?P.H.z:zf*.55,hw=pistol?.016:.026;
+  const body=SK.k===2?SK.a:SK.b,mat=S({color:body,metalness:.7,roughness:.35}),glow=kitGlow(SK.g),glow2=kitGlow(SK.g2||SK.g);
+  const top=Math.min(sightY-.014,yb+.028);// nothing from the kit may rise into the sight line
+  const len=pistol?.09:Math.min(.3,Math.abs(zf-hz)+.08);
+  if(SK.k===0){// neon: blade rails with light strips, hex shroud, stock fins
+    PF([[hz+.04,yb-.03],[hz-len+.02,yb-.034],[hz-len-.04,yb-.056],[hz-len*.4,yb-.05],[hz+.0,yb-.04]],.004,mat,kit,0);B(.0012,.0012,len*.9,glow,0,yb-.058,hz-len*.55,kit,0,0,0,0);
+    for(const s of[-1,1]){PF([[hz+.06,yb-.016],[hz-len,yb-.006],[hz-len-.035,yb+.008],[hz+.04,yb+.01]],.004,mat,kit,s*(hw+.002));B(.0012,.0018,len,s>0?glow:glow2,s*(hw+.0022),yb+.002,hz-len/2+.01,kit,0,0,0,0)}
+    const sh=Cz(.016,.016,.045,mat,0,yb,zf+.03,kit,6);const r=new THREE.Mesh(new THREE.TorusGeometry(.0155,.0016,6,6),glow);r.position.set(0,yb,zf+.008);kit.add(r);
+    if(!pistol)for(const s of[-1,1]){PF([[zr-.12,yl+.07],[zr-.02,yl+.03],[zr-.01,yl+.012],[zr-.1,yl+.05]],.004,mat,kit,s*.02);B(.0012,.0016,.09,glow,s*.0222,yl+.045,zr-.065,kit,-.33,0,0,0)}}
+  else if(SK.k===2){// glacier: ice shards along the sides, crystal crown at the muzzle
+    const n=pistol?2:4;for(const s of[-1,1])for(let i=0;i<n;i++){const z=hz+.03-i*(len/n);kitShard(.075+i*.008,.012,mat,kit,s*(hw+.008),yb-.006+(i%2)*.008,z,-1.2,0,s*.5)}
+    for(let i=0;i<5;i++){const a=i/5*PI*2+.3;const y=yb+Math.sin(a)*.013;if(y>top)continue;kitShard(.03,.006,mat,kit,Math.cos(a)*.013,y,zf+.006,-PI/2+.0,0,0).rotation.set(-PI/2+Math.sin(a)*.4,0,-Math.cos(a)*.4)}
+    if(!pistol)for(let i=0;i<3;i++)kitShard(.05,.008,mat,kit,(i-1)*.012,yl+.01,zr-.08+i*.02,.5+i*.2,0,0)}
+  else if(SK.k===1){// magma: horns, jagged scale plates, two-prong jaw brake
+    for(const s of[-1,1])for(let i=0;i<(pistol?2:4);i++){const z=hz+.04-i*.05;PF([[z,yb-.014],[z-.04,yb-.01],[z-.018,yb+.008]],.005,mat,kit,s*(hw+.002))}
+    for(const sg of[-1,1]){const y=yb+sg*.016;if(y>top)continue;B(.01,.006,.05,mat,0,y,zf+.005,kit,sg*.12,0,0,.002);kitCone(.004,.018,4,mat,kit,0,y+sg*.002,zf-.025,-PI/2+sg*.25,0,0)}
+    for(const s of[-1,1])kitCone(.008,.06,5,mat,kit,s*(hw+.004),yb-.03,hz-len*.6,PI*.7,0,s*.35);if(!pistol){kitCone(.012,.09,5,mat,kit,0,yl-.01,zr-.09,PI*.78,0,0);kitCone(.01,.07,5,mat,kit,0,yb-.04,hz+.0,PI*.9,0,0)}else kitCone(.007,.035,5,mat,kit,0,yl,zr-.02,PI*.85,0,0)}
+  else if(SK.k===3){// royal: swept wings, crown muzzle, rings along the barrel
+    for(const s of[-1,1])PF([[hz+.06,yb-.012],[hz-.03,yb-.05],[hz-len+.01,yb-.02],[hz-len*.55,yb+.004],[hz+.03,yb+.008]],.004,mat,kit,s*(hw+.003));
+    const c=new THREE.Mesh(new THREE.TorusGeometry(.014,.003,8,20),mat);c.position.set(0,yb,zf+.004);kit.add(c);for(let i=0;i<6;i++){const a=i/6*PI*2;const y=yb+Math.sin(a)*.014;if(y>top)continue;kitCone(.003,.012,4,mat,kit,Math.cos(a)*.014,y,zf-.004,-PI/2,0,0)}
+    for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.0125,.002,6,18),mat);r.position.set(0,yb,zf+.04+i*.02);kit.add(r)}
+    if(!pistol)for(const s of[-1,1])PF([[zr-.17,yl+.05],[zr-.03,yl+.075],[zr-.05,yl+.0],[zr-.1,yl+.02]],.004,mat,kit,s*.024)}
+  else if(SK.k===4){// void: floating rings around the barrel, blade fin under the front, orbit sparks
+    P.rings=[];for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.024+i*.005,.002,6,28),i===1?glow2:glow);r.position.set(0,yb,zf+.03+i*.03);kit.add(r);P.rings.push(r)}
+    PF([[hz+.02,yb-.022],[hz-len-.07,yb-.032],[hz-len+.02,yb-.05],[hz+.04,yb-.034]],.003,mat,kit,0);B(.001,.001,len,glow,0,yb-.051,hz-len/2,kit,0,0,0,0);if(!pistol)for(const s of[-1,1])PF([[zr-.2,yl+.06],[zr-.06,yl+.09],[zr-.02,yl+.03]],.003,mat,kit,s*.025);
+    const orb=new THREE.Mesh(new THREE.SphereGeometry(.004,8,6),glow2);kit.add(orb);P.orb=orb;
+    P.tick=(dt,t)=>{P.rings.forEach((r,i)=>{r.rotation.x=t*(1.2+i*.5);r.rotation.y=t*(.8-i*.3);r.position.y=yb+Math.sin(t*2+i)*.002});orb.position.set(Math.cos(t*3)*.03,yb+Math.sin(t*3)*.03,zf+.06)}}
+  // keep the sight line clear (same corridor rule as the iron sights)
+  const rm=[];kit.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const b=new THREE.Box3().setFromObject(o);if(b.max.y>sightY-.008&&b.min.x<.008&&b.max.x>-.008)rm.push(o)});rm.forEach(o=>o.parent.remove(o))}
 /* ---------------- animation timelines ---------------- */
 // channels: lh/lhr (left hand), rh/rhr (right hand), gp/gr (gun offsets), ch (charging handle along its axis), sl (pistol slide),
 // br/bz (bolt lift & travel), pump, magHidden/magAttach windows, shellAttach window, ev (timed events)
@@ -1350,7 +1497,7 @@ function spawnRound(){for(const b of bots)if(!b.gone)scene.remove(b.g);bots=[];s
 /* ---------------- missions per round, ranks + XP, hand grenades, pickups ---------------- */
 const XP_RANKS=[0,600,1500,3000,5000,8000,12000,17000,23000,30000];
 const RANK_NAMES=['พลทหาร','สิบตรี','สิบโท','สิบเอก','จ่าสิบเอก','ร้อยตรี','ร้อยโท','ร้อยเอก','พันตรี','พันเอก'];
-const UNLOCK={m4:0,mp5:1,ak:2,m870:3,vsr:4};
+const UNLOCK={m4:0,mp5:1,wasp:1,ak:2,strider:3,m870:3,vsr:4,longbow:5};
 let PROG={xp:0,own:[]};
 try{const s=JSON.parse(localStorage.getItem('bbw-prog')||'null');if(s&&typeof s.xp==='number'){PROG=s;if(!Array.isArray(PROG.own))PROG.own=[]}else{PROG.own=[loadout.primary];localStorage.setItem('bbw-prog',JSON.stringify(PROG))}}catch(e){}
 function saveProg(){try{localStorage.setItem('bbw-prog',JSON.stringify(PROG))}catch(e){}}
@@ -1564,27 +1711,31 @@ function updateKillFx(dt){kfxT+=dt;const t=kfxT/.5;kfx.material.opacity=Math.max
 const KNIFE_MAT={blade:S({color:0x2b2d30,metalness:.85,roughness:.34}),edge:S({color:0xc4c8ce,metalness:1,roughness:.16}),guard:S({color:0x1c1d1f,metalness:.7,roughness:.4}),handle:S({color:0x1a1b1d,roughness:.92}),ring:S({color:0x2e3033,roughness:.7}),pommel:S({color:0x3a3d41,metalness:.8,roughness:.35})};
 function knifeShape(){const s=new THREE.Shape();// x: spine(-) .. edge(+), y: guard(0) .. tip
   s.moveTo(-.0105,0);s.lineTo(-.0105,.108);s.quadraticCurveTo(-.009,.13,-.0045,.148);s.lineTo(.0015,.172);s.quadraticCurveTo(.0125,.152,.0135,.122);s.lineTo(.0132,.03);s.quadraticCurveTo(.012,.012,.0105,.006);s.lineTo(.0105,0);s.closePath();return s}
+function fangShape(){const s=new THREE.Shape();// curved karambit-style claw
+  s.moveTo(-.011,0);s.quadraticCurveTo(-.02,.07,-.002,.15);s.quadraticCurveTo(.012,.18,.03,.17);s.quadraticCurveTo(.016,.16,.01,.13);s.quadraticCurveTo(-.002,.08,.011,.008);s.lineTo(.011,0);s.closePath();return s}
+function tantoShape(){const s=new THREE.Shape();s.moveTo(-.011,0);s.lineTo(-.011,.15);s.lineTo(-.004,.175);s.lineTo(.013,.14);s.lineTo(.013,.008);s.lineTo(.011,0);s.closePath();return s}
 function edgeShape(){const s=new THREE.Shape();s.moveTo(.0085,.014);s.lineTo(.0132,.03);s.lineTo(.0135,.122);s.quadraticCurveTo(.0125,.152,.0015,.172);s.lineTo(.0005,.164);s.quadraticCurveTo(.0085,.148,.009,.12);s.lineTo(.0085,.014);return s}
-let KNIFE_GEO=null;
-function knifeGeo(){if(KNIFE_GEO)return KNIFE_GEO;
-  const blade=new THREE.ExtrudeGeometry(knifeShape(),{depth:.0018,bevelEnabled:true,bevelThickness:.0009,bevelSize:.0007,bevelSegments:2,curveSegments:10});blade.translate(0,0,-.0009);
+const KNIFE_GEO={};
+function knifeGeo(st){if(KNIFE_GEO[st])return KNIFE_GEO[st];
+  const blade=new THREE.ExtrudeGeometry(st==='fang'?fangShape():st==='tanto'?tantoShape():knifeShape(),{depth:.0018,bevelEnabled:true,bevelThickness:.0009,bevelSize:.0007,bevelSegments:2,curveSegments:10});blade.translate(0,0,-.0009);
   const edge=new THREE.ShapeGeometry(edgeShape(),10);
   const ring=new THREE.TorusGeometry(.0128,.0016,6,18).rotateX(PI/2);
-  for(const g of[blade,edge,ring])g.userData.cached=true;return KNIFE_GEO={blade,edge,ring}}
-function buildKnife(){const R=new THREE.Group(),P={root:R,kind:'knife'};const G=knifeGeo(),M=KNIFE_MAT;
-  const sk=(loadout.guns[loadout.primary]||{}).skin||'black';
+  for(const g of[blade,edge,ring])g.userData.cached=true;return KNIFE_GEO[st]={blade,edge,ring}}
+function buildKnife(){const R=new THREE.Group(),P={root:R,kind:'knife'};const kc=loadout.guns.knife||{kstyle:'combat',skin:'black'},st=kc.kstyle||'combat';const G=knifeGeo(st),M=KNIFE_MAT;
+  const sk=kc.skin||'black';
   const k=new THREE.Group();P.knife=k;// knife in the right hand's grip frame (handle along hand +y, blade up out of the fist)
   const blade=new THREE.Mesh(G.blade,M.blade);blade.position.y=.003;blade.scale.set(1.5,1.12,1);k.add(blade);
-  for(const sd of[-1,1]){const e=new THREE.Mesh(G.edge,M.edge);e.position.set(0,.003,sd*.00185);if(sd<0)e.rotation.y=PI;e.scale.set(1.5,1.12,1);k.add(e)}
+  if(st==='combat')for(const sd of[-1,1]){const e=new THREE.Mesh(G.edge,M.edge);e.position.set(0,.003,sd*.00185);if(sd<0)e.rotation.y=PI;e.scale.set(1.5,1.12,1);k.add(e)}
   B(.034,.0055,.011,M.guard,.001,.0,0,k,0,0,0,.0015);
   const h=new THREE.Mesh(new THREE.CylinderGeometry(.0118,.0128,.104,14),M.handle);h.position.y=-.055;k.add(h);
   for(let i=0;i<5;i++){const r=new THREE.Mesh(G.ring,M.ring);r.position.y=-.016-i*.019;k.add(r)}
-  const pm=new THREE.Mesh(new THREE.CylinderGeometry(.012,.0095,.014,14),M.pommel);pm.position.y=-.113;k.add(pm);
+  if(st==='fang'){const rg=new THREE.Mesh(new THREE.TorusGeometry(.018,.0045,8,20),M.pommel);rg.position.y=-.125;k.add(rg)}else{const pm=new THREE.Mesh(new THREE.CylinderGeometry(.012,.0095,.014,14),M.pommel);pm.position.y=-.113;k.add(pm)}
+  knifeKit(P,k,sk);
   const tip=new THREE.Object3D();tip.position.set(.002,.196,0);k.add(tip);P.muzzle=tip;
-  applySkinFx(k,sk);
+  applySkinFx(k,sk);R.add(k);
   // knife sits in the fist: rotate so the edge faces forward when the hand is turned
   k.position.set(.004,.046,-.012);k.rotation.set(0,.55,0);
-  const w={id:'knife',name:'มีดคอมแบท',short:'มีด',cls:'มีด',kind:'knife',P,cfg:{skin:sk},mats:{},auto:true,rate:.42,mag:1,magExt:1,ammo:1,res:0,reserve:0,dmg:0,speed:0,spread:0,adsSpread:0,pellets:1,
+  const w={id:'knife',name:'มีด'+OPT_NAMES.kstyle[st],short:'มีด',cls:'มีด',kind:'knife',P,cfg:{skin:sk},mats:{},auto:true,rate:.42,mag:1,magExt:1,ammo:1,res:0,reserve:0,dmg:0,speed:0,spread:0,adsSpread:0,pellets:1,
     hip:new V3(.135,-.145,-.27),hipR:E(.2,.35,.32),ads:new V3(.135,-.145,-.27),adsR:E(.2,.35,.32),sprint:new V3(.1,-.2,-.22),sprintR:E(-.4,.6,.5),adsFov:70,adsSpeed:1,swayK:170,swayD:14,mass:.35,
     recoil:{z:0,y:0,rx:0,ry:0,rz:0,cam:0,climb:0},scope:false,suppressed:false,attName:'',chambered:true,needPump:false,
     rh:{p:new V3(0,0,0),r:E(-1.15,.1,0),e:new V3(.07,-.17,.2),s:new V3(.21,-.33,.5)},
@@ -1620,6 +1771,14 @@ function drawAnim(w){const k=w.kind;
     gp:[[0,[.06,-.18,.08]],[.28,[0,.008,-.004]],[.42,[0,0,0]]],gr:[[0,[-.55,.5,-1.5]],[.28,[.06,-.05,.14]],[.42,[0,0,0]]]}}
 function knifeInspect(){return{dur:1.5,ev:[[.1,()=>SFX.swish(false)],[.7,()=>SFX.swish(false)]],
   gp:[[0,[0,0,0]],[.35,[-.06,.05,-.02]],[1.1,[-.05,.05,-.02]],[1.5,[0,0,0]]],gr:[[0,[0,0,0]],[.35,[.2,.6,.4]],[.75,[.2,.6,.4+6.28]],[1.1,[.25,-.2,6.28]],[1.5,[0,0,6.28]]]}}
+
+/* skin-specific knife shapes */
+function knifeKit(P,k,sk){const SK=SKINS[sk];if(!SK||!SK.fx)return;const mat=S({color:SK.k===2?SK.a:SK.b,metalness:.7,roughness:.35}),glow=kitGlow(SK.g),glow2=kitGlow(SK.g2||SK.g);
+  if(SK.k===0){B(.0012,.15,.0012,glow,-.016,.085,.0026,k,0,0,0,0);B(.0012,.15,.0012,glow2,-.016,.085,-.0026,k,0,0,0,0);for(const s of[-1,1]){const f=B(.004,.02,.006,mat,s*.024,.004,0,k,0,0,s*.6,.001)}}
+  else if(SK.k===2){for(let i=0;i<4;i++){const sh=kitShard(.03+i*.006,.006,mat,k,(i%2?1:-1)*.02,.008,0,0,0,(i%2?-1:1)*(.6+i*.15))}kitShard(.03,.012,mat,k,0,-.13,0,0,0,0)}
+  else if(SK.k===1){for(let i=0;i<6;i++)kitCone(.004,.016,4,mat,k,-.018,.03+i*.022,0,0,0,PI/2+.5);kitCone(.006,.03,5,mat,k,0,-.135,0,PI,0,0)}
+  else if(SK.k===3){for(const s of[-1,1])PF([[0,0],[s*.04,.03],[s*.05,-.004],[s*.02,-.01]].map(p=>[-p[0],p[1]]),.004,mat,k,0).rotation.y=PI/2;const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.009,0),glow);gem.position.y=-.128;k.add(gem)}
+  else if(SK.k===4){const rg=[];for(let i=0;i<2;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.03+i*.008,.0016,6,26),i?glow2:glow);r.position.y=.09;k.add(r);rg.push(r)}P.tick=(dt,t)=>{rg.forEach((r,i)=>{r.rotation.x=t*(1.5+i*.7);r.rotation.z=t*(.9-i*.4);r.position.y=.09+Math.sin(t*2+i)*.01})}}}
 /* ---------------- player ---------------- */
 const P={pos:new V3(0,0,14.5),vel:new V3(),yaw:0,pitch:0,onGround:true,crouch:0,health:100,lastHurt:-99,alive:true,punch:0};
 const keys={};let mdx=0,mdy=0,mvx=0,mvy=0;
@@ -1708,6 +1867,7 @@ function fxShotCol(){const s=SKINS[W.cfg.skin],fx=s&&s.fx;trMatP.color.setHex(fx
 function fire(){if(W.kind==='knife'){knifeAttack(false);return}fxShotCol();
   if(!canAct())return;
   if(anim&&animKind==='shell'){stopShell=true;return}
+  if(anim&&animKind==='draw'&&animT>anim.dur*.55)anim=null;
   if(anim&&BUSY[animKind])return;
   if(anim&&animKind==='inspect')anim=null;
   if(W.kind==='bolt'&&!W.chambered||W.kind==='pump'&&W.needPump||cycleT>0)return;
@@ -1743,7 +1903,7 @@ function fire(){if(W.kind==='knife'){knifeAttack(false);return}fxShotCol();
 }
 let boltT=0,slideT=0,puffT=1,noSprint=0;
 function gunSound(w){const s=w.snd;
-  const SM={m4:'rifle',ak:'ak',mp5:'smg',vsr:'sniper',m870:'shotgun',g17:'pistol'};const r=rand(.96,1.04);
+  const SM={m4:'rifle',ak:'ak',mp5:'smg',vsr:'sniper',m870:'shotgun',g17:'pistol',strider:'rifle',wasp:'smg',longbow:'sniper'};const r=rand(.96,1.04);
   if(playS(w.suppressed?'supp':SM[w.id],w.suppressed?.9:1,r)){tn(w.suppressed?90:130,40,.08,'sine',w.suppressed?.12:.28);return}
   if(w.suppressed){nz(.08,'lowpass',1100*s.pitch,.7,.4);tn(130*s.pitch,60,.05,'sine',.14);nz(.03,'highpass',3600,.5,.07,0,null,.03);return}
   if(s.pistol){SFX.pistol();return}
@@ -1886,23 +2046,23 @@ function rebuildPreview(){if(pvGun){pvHold.remove(pvGun.P.root);disposeGun(pvGun
 function statRow(name,base,v){const d=document.createElement('div');d.className='stat';const sp=document.createElement('span');sp.textContent=name;const bar=document.createElement('i');const f=document.createElement('b');f.style.width=clamp(v,3,100)+'%';if(v>base+1)f.className='up';else if(v<base-1)f.className='dn';bar.append(f);const n=document.createElement('span');n.textContent=Math.round(v);d.append(sp,bar,n);return d}
 function gunStats(id){const c=loadout.guns[id],b=STATS[id].slice();const v=b.slice();
   if(c.muzzle==='comp')v[2]+=8;if(c.muzzle==='supp')v[2]+=4;if(c.under==='vgrip')v[2]+=10;if(c.under==='agrip'){v[2]+=5;v[3]+=6}if(c.stock==='tac'&&id!=='g17')v[2]+=5;
-  if(c.mag==='ext'){v[4]=Math.min(100,v[4]*1.5);v[3]-=6}if(c.optic==='scope'&&id!=='vsr')v[3]-=8;if(c.side==='laser')v[3]+=3;return{b,v}}
+  if(c.mag==='ext'){v[4]=Math.min(100,v[4]*1.5);v[3]-=6}if(c.optic==='scope'&&id!=='vsr'&&id!=='longbow')v[3]-=8;if(c.side==='laser')v[3]+=3;return{b,v}}
 function chip(label,on,fn,cls){const b=document.createElement('button');b.className='chip'+(on?' on':'')+(cls?' '+cls:'');b.textContent=label;b.addEventListener('click',fn);return b}
 function renderArmory(){
-  const g=$('aGuns');g.innerHTML='';for(const id of[...PRIMARIES,'g17'])g.append(chip(GUNS[id].short+(gunUnlocked(id)?'':' 🔒'),id===pvId,()=>{pvId=id;rebuildPreview();renderArmory()},id===loadout.primary?'eq':''));
-  const d=GUNS[pvId];$('aName').textContent=d.name;$('aCls').textContent=d.cls+(pvId==='g17'?' · ติดตัวเป็นปืนรองเสมอ':pvId===loadout.primary?' · ปืนหลักที่ใช้อยู่':'');
+  const g=$('aGuns');g.innerHTML='';for(const id of[...PRIMARIES,'g17','knife'])g.append(chip(GUNS[id].short+(gunUnlocked(id)?'':' 🔒'),id===pvId,()=>{pvId=id;rebuildPreview();renderArmory()},id===loadout.primary?'eq':''));
+  const d=GUNS[pvId];$('aName').textContent=d.name;$('aCls').textContent=d.cls+(pvId==='knife'?' · ติดตัวเสมอ กด 3 หรือ V':pvId==='g17'?' · ติดตัวเป็นปืนรองเสมอ':pvId===loadout.primary?' · ปืนหลักที่ใช้อยู่':'');
   const st=$('aStats');st.innerHTML='';const{b,v}=gunStats(pvId);STAT_NAMES.forEach((n,i)=>st.append(statRow(n,b[i],v[i])));
-  const eq=$('aEquip');const lk=!gunUnlocked(pvId);eq.hidden=pvId==='g17';eq.disabled=pvId===loadout.primary||lk;eq.textContent=lk?'ปลดล็อกที่ยศ'+RANK_NAMES[UNLOCK[pvId]]:pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
+  const eq=$('aEquip');const lk=!gunUnlocked(pvId);eq.hidden=pvId==='g17'||pvId==='knife';eq.disabled=pvId===loadout.primary||lk;eq.textContent=lk?'ปลดล็อกที่ยศ'+RANK_NAMES[UNLOCK[pvId]]:pvId===loadout.primary?'ใช้เป็นปืนหลักอยู่':'ใช้เป็นปืนหลัก';eq.style.opacity=eq.disabled?.55:1;
   const sl=$('aSlots');sl.innerHTML='';
   for(const k in d.opts){const box=document.createElement('div');box.className='slot';const lb=document.createElement('span');lb.textContent=OPT_LABEL[k];const cs=document.createElement('div');cs.className='chips';
     for(const val of d.opts[k]){const lk=k==='skin'&&!skinUnlocked(val);const name=k==='skin'?SKINS[val].n+(lk?' 🔒 ยศ'+RANK_NAMES[SKINS[val].rank]:''):OPT_NAMES[k][val];cs.append(chip(name,loadout.guns[pvId][k]===val,()=>{if(lk){$('aCls').textContent='สกิน '+SKINS[val].n+' ปลดล็อกเมื่อได้ยศ'+RANK_NAMES[SKINS[val].rank];return}loadout.guns[pvId][k]=val;saveLoadout();rebuildPreview();renderArmory()},(k==='skin'&&SKINS[val].fx?'fx':'')+(lk?' lk':'')))}
     box.append(lb,cs);sl.append(box)}
 }
-$('aEquip').addEventListener('click',()=>{if(pvId==='g17'||!gunUnlocked(pvId))return;loadout.primary=pvId;saveLoadout();renderArmory()});
+$('aEquip').addEventListener('click',()=>{if(pvId==='g17'||pvId==='knife'||!gunUnlocked(pvId))return;loadout.primary=pvId;saveLoadout();renderArmory()});
 canvas.addEventListener('pointerdown',e=>{if(state==='armory'){pvDrag=e.clientX;pvSpin=0}});
 addEventListener('pointermove',e=>{if(state==='armory'&&pvDrag!==null){pvRot+=(e.clientX-pvDrag)*.01;pvDrag=e.clientX}});
 addEventListener('pointerup',()=>{pvDrag=null});
-function renderPreview(dt){pvRot+=pvSpin*dt*.5;pvHold.rotation.set(.12,-PI/2+Math.sin(pvRot)*.75,0);
+function renderPreview(dt){if(pvGun&&pvGun.P.tick)pvGun.P.tick(dt,performance.now()/1000);pvRot+=pvSpin*dt*.5;pvHold.rotation.set(.12,-PI/2+Math.sin(pvRot)*.75,0);
   const aw=document.querySelector('.aside').getBoundingClientRect().width;const halfW=Math.tan(15*PI/180)*1.6*pvCam.aspect;pvHold.position.set(-(aw/innerWidth)*halfW,-.01,0);
   renderer.setRenderTarget(null);renderer.clear();renderer.render(pvScene,pvCam)}
 
@@ -1981,7 +2141,7 @@ function updateViewmodel(dt){
   // recoil springs
   recP.step(ZERO,dt);recR.step(ZERO,dt);landP.step(ZERO,dt);
   // equip / switch
-  if(switching){tgt.set(0,-.32,.06);equipP.step(tgt,dt);_a.set(-1.1,.25,0);equipR.step(_a,dt);if(equipP.x.y<-.2){wi=pendingWeapon;W=WEAPONS[wi];mountWeapon();updAmmo();switching=0;equipP.x.set(0,0,0);equipP.v.set(0,0,0);equipR.x.set(0,0,0);equipR.v.set(0,0,0);startAnim(drawAnim(W),'draw')}}
+  if(switching){tgt.set(0,-.32,.06);equipP.step(tgt,dt);_a.set(-1.1,.25,0);equipR.step(_a,dt);if(equipP.x.y<-.2){wi=pendingWeapon;W=WEAPONS[wi];mountWeapon();updAmmo();switching=0;equipP.x.set(0,0,0);equipP.v.set(0,0,0);equipR.x.set(0,0,0);equipR.v.set(0,0,0);if(W.ammo>0){if(W.kind==='bolt')W.chambered=true;if(W.kind==='pump')W.needPump=false}stopShell=false;startAnim(drawAnim(W),'draw')}}
   else{equipP.step(ZERO,dt);equipR.step(ZERO,dt)}
   // timeline
   if(cycleT>0){cycleT-=dt;if(cycleT<=0&&!anim&&!switching){startAnim(W.kind==='bolt'?boltCycle(W):pumpCycle(W),W.kind==='bolt'?'bolt':'pump')}else if(cycleT<=0)cycleT=.05}
@@ -2002,7 +2162,7 @@ function updateViewmodel(dt){
   vPos.x+=shake*rand(-.002,.002);vPos.y+=shake*rand(-.002,.002);
   const lh1=1-ae;vmRoot.position.copy(vPos);vmRoot.position.x+=leanT*.012*lh1;vmRoot.rotation.set(vRot.x,vRot.y,vRot.z-leanT*.09*lh1,'YXZ');vmCam.rotation.z=leanT*.11*ae;
   // parts
-  const Pp=W2.P;
+  const Pp=W2.P;if(Pp.tick)Pp.tick(dt,time);
   if(Pp.dust){boltT=Math.max(0,boltT-dt);Pp.bolt.position.z=-.006+(boltT>0?Math.sin((1-boltT/.05)*PI)*.02:0)}
   if(Pp.ch)Pp.ch.position.copy(Pp.chRest).addScaledVector(Pp.chAxis,ch);
   if(Pp.slide){slideT=Math.max(0,slideT-dt);const blow=slideT>0?Math.sin((1-slideT/.07)*PI)*.034:0;Pp.slide.position.z=Math.max(blow,sl)}
